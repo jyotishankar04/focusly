@@ -1,0 +1,433 @@
+"use client"
+
+import Link from "next/link"
+import * as React from "react"
+import {
+  ArrowRight,
+  BarChart3,
+  CheckCircle2,
+  Clock,
+  Coffee,
+  Flame,
+  Layers,
+  PieChart,
+  Sun,
+  Target,
+} from "lucide-react"
+import { AnalyticsActions } from "@/components/analytics/AnalyticsActions"
+import { EmptyState } from "@/components/analytics/EmptyState"
+import { FocusCalendar } from "@/components/analytics/FocusCalendar"
+import { FocusChart } from "@/components/analytics/FocusChart"
+import { PeriodSelector } from "@/components/analytics/PeriodSelector"
+import { StatCard } from "@/components/analytics/StatCard"
+import { EvilRadialChart } from "@/components/evilcharts/charts/recharts-radial-chart"
+import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart"
+import { Button } from "@/components/ui/button"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { useAnalytics } from "@/hooks/useAnalytics"
+import { useTodayKey } from "@/hooks/useTodayKey"
+import {
+  filterStatsByPeriod,
+  formatDayHeading,
+  formatFocusDuration,
+  summarizeDailyStats,
+} from "@/lib/analytics-utils"
+import type { AnalyticsPeriod } from "@/types/analytics"
+
+const DAILY_GOAL_SECONDS = 4 * 3600 // 4h calm daily study reference
+
+const goalChartConfig = {
+  goal: {
+    label: "Goal",
+    colors: { light: ["#7c3aed"], dark: ["#c4b5fd"] },
+  },
+} satisfies ChartConfig
+
+const distributionChartConfig = {
+  focus: {
+    label: "Focus",
+    colors: { light: ["#7c3aed"], dark: ["#c4b5fd"] },
+  },
+  break: {
+    label: "Break",
+    colors: { light: ["#cbd5e1"], dark: ["rgba(255,255,255,0.28)"] },
+  },
+} satisfies ChartConfig
+
+export function AnalyticsOverview() {
+  const { data } = useAnalytics()
+  const [period, setPeriod] = React.useState<AnalyticsPeriod>("7d")
+
+  const todayKey = useTodayKey()
+  const filteredStats = todayKey
+    ? filterStatsByPeriod(data.dailyStats, period, todayKey)
+    : data.dailyStats
+  const summary = summarizeDailyStats(filteredStats)
+  const todayStat = data.dailyStats.find((d) => d.date === todayKey)
+
+  const todayFocus = todayStat?.focusSeconds ?? 0
+  const todayBreak = todayStat?.breakSeconds ?? 0
+  const todaySessions = todayStat?.sessionsStarted ?? 0
+  const todayCompleted = todayStat?.sessionsCompleted ?? 0
+  const todayGoalPct = Math.min(
+    100,
+    Math.round((todayFocus / DAILY_GOAL_SECONDS) * 100)
+  )
+
+  const distTotal = summary.focusSeconds + summary.breakSeconds
+  const focusPct =
+    distTotal > 0 ? Math.round((summary.focusSeconds / distTotal) * 100) : 0
+  const breakPct = distTotal > 0 ? 100 - focusPct : 0
+
+  const periodSubtitle =
+    period === "today"
+      ? "Today"
+      : period === "7d"
+        ? "Last 7 days"
+        : period === "30d"
+          ? "Last 30 days"
+          : "All time"
+
+  const recentDays = [...data.dailyStats]
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
+    .slice(0, 14)
+
+  return (
+    <>
+      <div className="flex shrink-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-3">
+          <BarChart3
+            className="size-6"
+            style={{ color: "var(--timer-accent)" }}
+          />
+          <div className="flex flex-col">
+            <h1 className="text-2xl font-semibold tracking-tight">Analytics</h1>
+            <p className="text-xs" style={{ color: "var(--timer-muted-fg)" }}>
+              Your focus journey and progress
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <PeriodSelector value={period} onChange={setPeriod} />
+          <AnalyticsActions />
+        </div>
+      </div>
+
+      {data.sessionsStarted === 0 ? (
+        <EmptyState />
+      ) : (
+        <ScrollArea className="min-h-0 flex-1">
+          <div className="flex flex-col gap-4 pr-3">
+          {/* Top 4 Stat Cards */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              title="Focus Time"
+              value={formatFocusDuration(summary.focusSeconds)}
+              subtitle={periodSubtitle}
+              icon={Clock}
+            />
+            <StatCard
+              title="Sessions"
+              value={String(summary.sessionsCompleted)}
+              subtitle={`Completed (${periodSubtitle.toLowerCase()})`}
+              icon={Layers}
+            />
+            <StatCard
+              title="Current Streak"
+              value={`${data.currentStreak} ${data.currentStreak === 1 ? "day" : "days"}`}
+              subtitle={`Longest: ${data.longestStreak} ${data.longestStreak === 1 ? "day" : "days"}`}
+              icon={Flame}
+            />
+            <StatCard
+              title="Avg. Session"
+              value={formatFocusDuration(summary.averageSessionSeconds)}
+              subtitle="Per completed session"
+              icon={Target}
+            />
+          </div>
+
+          {/* Middle Row: 7-Day Chart, Today Glance, Focus Distribution */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <FocusChart dailyStats={data.dailyStats} />
+
+            {/* Today at a Glance */}
+            <div
+              className="flex flex-col justify-between gap-4 rounded-2xl border p-5 backdrop-blur-xl"
+              style={{
+                backgroundColor: "var(--timer-glass-bg)",
+                borderColor: "var(--timer-glass-border)",
+              }}
+            >
+              <div className="flex flex-col gap-0.5">
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <Sun
+                    className="size-4"
+                    style={{ color: "var(--timer-accent)" }}
+                  />
+                  <span>Today</span>
+                </div>
+                <p
+                  className="text-xs"
+                  style={{ color: "var(--timer-muted-fg)" }}
+                >
+                  Your focus at a glance
+                </p>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <div className="relative size-32 shrink-0">
+                  <EvilRadialChart
+                    data={[{ metric: "goal", value: todayGoalPct }]}
+                    nameKey="metric"
+                    config={goalChartConfig}
+                    max={100}
+                    innerRadius="62%"
+                    outerRadius="100%"
+                    className="size-full"
+                  >
+                    <EvilRadialChart.Tooltip />
+                    <EvilRadialChart.RadialBar dataKey="value" />
+                  </EvilRadialChart>
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span className="text-base font-semibold tabular-nums">
+                      {todayGoalPct}%
+                    </span>
+                    <span
+                      className="text-[10px]"
+                      style={{ color: "var(--timer-muted-fg)" }}
+                    >
+                      4h goal
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-1 flex-col gap-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 opacity-80">
+                      <Clock className="size-3.5" />
+                      Focus time
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {formatFocusDuration(todayFocus)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 opacity-80">
+                      <Coffee className="size-3.5" />
+                      Break time
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {formatFocusDuration(todayBreak)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 opacity-80">
+                      <Layers className="size-3.5" />
+                      Sessions
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {todaySessions}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 opacity-80">
+                      <CheckCircle2 className="size-3.5" />
+                      Completed
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {todayCompleted}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Focus vs Break Distribution */}
+            <div
+              className="flex flex-col justify-between gap-4 rounded-2xl border p-5 backdrop-blur-xl"
+              style={{
+                backgroundColor: "var(--timer-glass-bg)",
+                borderColor: "var(--timer-glass-border)",
+              }}
+            >
+              <div className="flex flex-col gap-0.5">
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <PieChart
+                    className="size-4"
+                    style={{ color: "var(--timer-accent)" }}
+                  />
+                  <span>Focus Distribution</span>
+                </div>
+                <p
+                  className="text-xs"
+                  style={{ color: "var(--timer-muted-fg)" }}
+                >
+                  Focus vs. break ({periodSubtitle.toLowerCase()})
+                </p>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <div className="relative size-32 shrink-0">
+                  <EvilRadialChart
+                    data={[
+                      {
+                        segment: "focus",
+                        minutes: Math.round(summary.focusSeconds / 60),
+                      },
+                      {
+                        segment: "break",
+                        minutes: Math.round(summary.breakSeconds / 60),
+                      },
+                    ]}
+                    nameKey="segment"
+                    config={distributionChartConfig}
+                    innerRadius="52%"
+                    outerRadius="100%"
+                    className="size-full"
+                  >
+                    <EvilRadialChart.Tooltip />
+                    <EvilRadialChart.RadialBar dataKey="minutes" />
+                  </EvilRadialChart>
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span className="text-xs font-semibold tabular-nums">
+                      {formatFocusDuration(distTotal)}
+                    </span>
+                    <span
+                      className="text-[10px]"
+                      style={{ color: "var(--timer-muted-fg)" }}
+                    >
+                      Total
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-1 flex-col gap-3 text-xs">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="size-2.5 rounded-full"
+                        style={{ backgroundColor: "var(--timer-accent)" }}
+                      />
+                      <span>Focus</span>
+                    </div>
+                    <span className="font-semibold tabular-nums">
+                      {focusPct}% · {formatFocusDuration(summary.focusSeconds)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="size-2.5 rounded-full"
+                        style={{ backgroundColor: "var(--timer-track)" }}
+                      />
+                      <span>Break</span>
+                    </div>
+                    <span className="font-semibold tabular-nums">
+                      {breakPct}% · {formatFocusDuration(summary.breakSeconds)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Row: Daily History Preview + Focus Calendar */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div
+              className="flex flex-col justify-between gap-4 rounded-2xl border p-5 backdrop-blur-xl lg:col-span-2"
+              style={{
+                backgroundColor: "var(--timer-glass-bg)",
+                borderColor: "var(--timer-glass-border)",
+              }}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-0.5">
+                  <h2 className="text-sm font-semibold">
+                    Recent Daily History
+                  </h2>
+                  <p
+                    className="text-xs"
+                    style={{ color: "var(--timer-muted-fg)" }}
+                  >
+                    Day-by-day focus breakdown
+                  </p>
+                </div>
+
+                <Button
+                  nativeButton={false}
+                  render={<Link href="/analytics/history" />}
+                  variant="ghost"
+                  size="sm"
+                  className="rounded-full border px-3.5 text-xs"
+                  style={{
+                    backgroundColor: "var(--timer-pill-bg)",
+                    borderColor: "var(--timer-border)",
+                    color: "var(--timer-fg)",
+                  }}
+                >
+                  <span>View Daily History</span>
+                  <ArrowRight data-icon="inline-end" />
+                </Button>
+              </div>
+
+              <ScrollArea className="h-72">
+                <div className="flex flex-col gap-2.5 pr-3">
+                  {recentDays.map((day) => {
+                    const heading = formatDayHeading(day.date, todayKey)
+                    return (
+                      <Link
+                        key={day.date}
+                        href={`/analytics/history?date=${day.date}`}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 transition hover:bg-white/10"
+                        style={{
+                          backgroundColor: "var(--timer-pill-bg)",
+                          borderColor: "var(--timer-border)",
+                        }}
+                      >
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-sm font-medium">
+                            {heading.badge
+                              ? `${heading.badge} · ${heading.label}`
+                              : heading.label}
+                          </span>
+                          <span
+                            className="text-xs"
+                            style={{ color: "var(--timer-muted-fg)" }}
+                          >
+                            {day.sessionsStarted} sessions ·{" "}
+                            {formatFocusDuration(day.totalSeconds)} total
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-4 text-xs tabular-nums">
+                          <div className="flex flex-col items-end">
+                            <span className="font-semibold">
+                              {formatFocusDuration(day.focusSeconds)}
+                            </span>
+                            <span style={{ color: "var(--timer-muted-fg)" }}>
+                              Focus
+                            </span>
+                          </div>
+                          <div className="flex flex-col items-end">
+                            <span className="font-semibold">
+                              {day.sessionsCompleted}
+                            </span>
+                            <span style={{ color: "var(--timer-muted-fg)" }}>
+                              Completed
+                            </span>
+                          </div>
+                        </div>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </ScrollArea>
+            </div>
+
+            <FocusCalendar dailyStats={data.dailyStats} />
+          </div>
+          </div>
+        </ScrollArea>
+      )}
+    </>
+  )
+}

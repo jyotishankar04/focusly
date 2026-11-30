@@ -1,0 +1,192 @@
+"use client"
+
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import {
+  BarChart3,
+  CalendarDays,
+  Clock,
+  LayoutDashboard,
+  Settings,
+} from "lucide-react"
+import { ThemeProvider } from "@/components/theme/ThemeProvider"
+import { useSettings } from "@/hooks/useSettings"
+import { cn } from "@/lib/utils"
+
+export function AnalyticsShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
+  const { settings } = useSettings()
+
+  const isHistory = pathname === "/analytics/history"
+  const isSettings = pathname === "/settings"
+  const isAnalytics = pathname.startsWith("/analytics")
+
+  return (
+    <ThemeProvider
+      themeId={settings.theme}
+      sceneId={settings.sceneId}
+      backgroundId={settings.backgroundId}
+      fontId={settings.fontId}
+      fontScale={settings.fontScale}
+      fullscreenFontScale={settings.fullscreenFontScale}
+      reducedMotion={settings.reducedMotion}
+    >
+      <div className="flex min-h-dvh w-full flex-col lg:h-dvh lg:flex-row lg:overflow-hidden">
+        {/* Desktop Sidebar (Fixed) */}
+        <aside
+          className="hidden w-60 shrink-0 flex-col justify-between border-r p-5 backdrop-blur-xl lg:flex lg:h-dvh"
+          style={{
+            backgroundColor: "var(--timer-surface)",
+            borderColor: "var(--timer-border)",
+          }}
+        >
+          <div className="flex flex-col gap-6">
+            <Link href="/" className="flex items-center gap-2.5 px-2">
+              <span
+                className="size-5 rounded-full border-[3px]"
+                style={{ borderColor: "var(--timer-accent)" }}
+                aria-hidden="true"
+              />
+              <span className="text-lg font-semibold tracking-tight">
+                Focusly
+              </span>
+            </Link>
+
+            <nav className="flex flex-col gap-1.5" aria-label="Primary">
+              <Link
+                href="/"
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium opacity-75 transition hover:bg-white/10 hover:opacity-100"
+              >
+                <Clock className="size-4" />
+                <span>Timer</span>
+              </Link>
+
+              <Link
+                href="/analytics"
+                className={cn(
+                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+                  isAnalytics && !isHistory
+                    ? "bg-white/15 opacity-100"
+                    : "opacity-80 hover:bg-white/10 hover:opacity-100"
+                )}
+              >
+                <BarChart3 className="size-4" />
+                <span>Analytics</span>
+              </Link>
+
+              <div className="ml-4 flex flex-col gap-1 border-l border-white/10 pl-3">
+                <Link
+                  href="/analytics"
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition",
+                    isAnalytics && !isHistory
+                      ? "bg-white/12 opacity-100"
+                      : "opacity-70 hover:opacity-100"
+                  )}
+                >
+                  <LayoutDashboard className="size-3.5" />
+                  <span>Overview</span>
+                </Link>
+                <Link
+                  href="/analytics/history"
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition",
+                    isHistory
+                      ? "bg-white/12 opacity-100"
+                      : "opacity-70 hover:opacity-100"
+                  )}
+                >
+                  <CalendarDays className="size-3.5" />
+                  <span>Daily History</span>
+                </Link>
+              </div>
+
+              <Link
+                href="/settings"
+                className={cn(
+                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+                  isSettings
+                    ? "bg-white/15 opacity-100"
+                    : "opacity-80 hover:bg-white/10 hover:opacity-100"
+                )}
+              >
+                <Settings className="size-4" />
+                <span>Settings</span>
+              </Link>
+            </nav>
+          </div>
+
+          <p
+            className="px-2 text-xs leading-relaxed italic"
+            style={{ color: "var(--timer-muted-fg)" }}
+          >
+            &ldquo;Consistent focus builds real progress.&rdquo;
+          </p>
+        </aside>
+
+        {/* Mobile Top Nav */}
+        <header
+          className="flex items-center justify-between border-b px-4 py-3 backdrop-blur-xl lg:hidden"
+          style={{
+            backgroundColor: "var(--timer-surface)",
+            borderColor: "var(--timer-border)",
+          }}
+        >
+          <Link href="/" className="flex items-center gap-2">
+            <span
+              className="size-4 rounded-full border-[2.5px]"
+              style={{ borderColor: "var(--timer-accent)" }}
+              aria-hidden="true"
+            />
+            <span className="text-base font-semibold">Focusly</span>
+          </Link>
+
+          <nav className="flex items-center gap-1.5" aria-label="Mobile navigation">
+            <Link
+              href="/"
+              className="rounded-full px-3 py-1.5 text-xs font-medium opacity-75 hover:bg-white/10 hover:opacity-100"
+            >
+              Timer
+            </Link>
+            <Link
+              href="/analytics"
+              className={cn(
+                "rounded-full px-3 py-1.5 text-xs font-medium",
+                isAnalytics && !isHistory
+                  ? "bg-white/15"
+                  : "opacity-75 hover:bg-white/10"
+              )}
+            >
+              Overview
+            </Link>
+            <Link
+              href="/analytics/history"
+              className={cn(
+                "rounded-full px-3 py-1.5 text-xs font-medium",
+                isHistory ? "bg-white/15" : "opacity-75 hover:bg-white/10"
+              )}
+            >
+              History
+            </Link>
+            <Link
+              href="/settings"
+              className={cn(
+                "rounded-full px-3 py-1.5 text-xs font-medium",
+                isSettings ? "bg-white/15" : "opacity-75 hover:bg-white/10"
+              )}
+            >
+              Settings
+            </Link>
+          </nav>
+        </header>
+
+        {/* Main Content (Fixed frame on desktop, cards scroll internally) */}
+        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 sm:px-8 sm:py-8 lg:overflow-hidden">
+          <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-6">
+            {children}
+          </div>
+        </main>
+      </div>
+    </ThemeProvider>
+  )
+}
