@@ -1,0 +1,56 @@
+"use client"
+
+import { Check } from "lucide-react"
+import type { BackgroundConfig } from "@/lib/backgrounds"
+import { cn } from "@/lib/utils"
+
+interface BackgroundThumbnailProps {
+  background: BackgroundConfig
+  selected: boolean
+  onSelect: () => void
+}
+
+export function BackgroundThumbnail({
+  background,
+  selected,
+  onSelect,
+}: BackgroundThumbnailProps) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onSelect}
+      className={cn(
+        "group relative aspect-video w-full overflow-hidden rounded-xl border text-left transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        selected
+          ? "border-primary ring-2 ring-primary/40"
+          : "border-border/60 opacity-90 hover:opacity-100"
+      )}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={background.thumbSrc}
+        alt={background.name}
+        loading="lazy"
+        className="size-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none"
+        style={{ objectPosition: background.position }}
+      />
+
+      <div
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"
+        aria-hidden="true"
+      />
+
+      <span className="absolute inset-x-2 bottom-1.5 truncate text-[11px] font-medium text-white">
+        {background.name}
+      </span>
+
+      {selected && (
+        <span className="absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
+          <Check className="size-3" />
+        </span>
+      )}
+    </button>
+  )
+}
