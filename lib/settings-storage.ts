@@ -1,0 +1,313 @@
+import {
+  DEFAULT_BACKGROUND_ID,
+  getBackgroundById,
+  type BackgroundId,
+} from "@/lib/backgrounds"
+import {
+  DEFAULT_FONT_SCALE,
+  DEFAULT_FULLSCREEN_FONT_SCALE,
+  FONT_SCALE_MAX,
+  FONT_SCALE_MIN,
+  FULLSCREEN_FONT_SCALE_MAX,
+  FULLSCREEN_FONT_SCALE_MIN,
+} from "@/lib/fonts"
+import { normalizePomodoroSettings } from "@/lib/timer-engine"
+import type { SceneId, ThemeId } from "@/types/theme"
+import type {
+  CountdownDuration,
+  PomodoroSettings,
+  SoundSettings,
+  TimerFontId,
+  TimerMode,
+  TimerPatternId,
+} from "@/types/timer"
+
+export const SETTINGS_STORAGE_KEY = "focusly:settings"
+export const SETTINGS_EVENT = "focusly:settings-updated"
+
+export interface FocuslySettings {
+  mode: TimerMode
+  pattern: TimerPatternId
+  backgroundId: BackgroundId | null
+  sceneId: SceneId
+  theme: ThemeId
+  fontId: TimerFontId
+  fontScale: number
+  fullscreenFontScale: number
+  reducedMotion: boolean
+  rememberTimerState: boolean
+  notificationsEnabled: boolean
+  countdownDuration: CountdownDuration
+  pomodoro: PomodoroSettings
+  sound: SoundSettings
+}
+
+export interface SettingsStorage {
+  version: 1
+  data: FocuslySettings
+}
+
+export const DEFAULT_SETTINGS: FocuslySettings = {
+  mode: "pomodoro",
+  pattern: "ring",
+  backgroundId: DEFAULT_BACKGROUND_ID,
+  sceneId: "sunset-mountain",
+  theme: "sunset",
+  fontId: "sans",
+  fontScale: DEFAULT_FONT_SCALE,
+  fullscreenFontScale: DEFAULT_FULLSCREEN_FONT_SCALE,
+  reducedMotion: false,
+  rememberTimerState: true,
+  notificationsEnabled: false,
+  countdownDuration: { hours: 2, minutes: 0, seconds: 0 },
+  pomodoro: {
+    focusMinutes: 25,
+    shortBreakMinutes: 5,
+    longBreakMinutes: 15,
+    sessionsBeforeLongBreak: 4,
+    autoStartBreak: false,
+    autoStartFocus: false,
+  },
+  sound: {
+    enabled: true,
+    completionSound: "chime",
+    ambientSound: "none",
+    volume: 0.7,
+  },
+}
+
+let cachedRaw: string | null = null
+let cachedSettings: FocuslySettings = DEFAULT_SETTINGS
+
+function readLegacyJson<T>(key: string): T | null {
+  try {
+    const raw = window.localStorage.getItem(key)
+    if (raw === null) return null
+    return JSON.parse(raw) as T
+  } catch {
+    return null
+  }
+}
+
+export function sanitizeSettings(
+  raw: Partial<FocuslySettings> | null | undefined
+): FocuslySettings {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return DEFAULT_SETTINGS
+  }
+
+  const validModes: TimerMode[] = ["pomodoro", "countdown", "stopwatch"]
+  const validPatterns: TimerPatternId[] = [
+    "ring",
+    "box",
+    "glass",
+    "minimal",
+    "flip",
+    "dumbbell",
+  ]
+  const validThemes: ThemeId[] = [
+    "sunset",
+    "forest",
+    "ocean",
+    "night",
+    "paper",
+    "mono",
+  ]
+  const validFonts: TimerFontId[] = [
+    "sans",
+    "mono",
+    "grotesk",
+    "serif",
+    "rounded",
+  ]
+
+  const mode = validModes.includes(raw.mode as TimerMode)
+    ? (raw.mode as TimerMode)
+    : DEFAULT_SETTINGS.mode
+  const pattern = validPatterns.includes(raw.pattern as TimerPatternId)
+    ? (raw.pattern as TimerPatternId)
+    : DEFAULT_SETTINGS.pattern
+  const theme = validThemes.includes(raw.theme as ThemeId)
+    ? (raw.theme as ThemeId)
+    : DEFAULT_SETTINGS.theme
+  const fontId = validFonts.includes(raw.fontId as TimerFontId)
+    ? (raw.fontId as TimerFontId)
+    : DEFAULT_SETTINGS.fontId
+
+  const backgroundId =
+    raw.backgroundId === null
+      ? null
+      : raw.backgroundId !== undefined
+        ? getBackgroundById(raw.backgroundId).id
+        : DEFAULT_SETTINGS.backgroundId
+
+  const fontScale =
+    typeof raw.fontScale === "number" && !Number.isNaN(raw.fontScale)
+      ? Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, raw.fontScale))
+      : DEFAULT_SETTINGS.fontScale
+
+  const fullscreenFontScale =
+    typeof raw.fullscreenFontScale === "number" &&
+    !Number.isNaN(raw.fullscreenFontScale)
+      ? Math.min(
+          FULLSCREEN_FONT_SCALE_MAX,
+          Math.max(FULLSCREEN_FONT_SCALE_MIN, raw.fullscreenFontScale)
+        )
+      : DEFAULT_SETTINGS.fullscreenFontScale
+
+  const pomo = normalizePomodoroSettings(raw.pomodoro ?? {})
+  pomo.focusMinutes = Math.min(180, Math.max(1, pomo.focusMinutes))
+  pomo.shortBreakMinutes = Math.min(60, Math.max(1, pomo.shortBreakMinutes))
+  pomo.longBreakMinutes = Math.min(120, Math.max(1, pomo.longBreakMinutes))
+  pomo.sessionsBeforeLongBreak = Math.min(
+    12,
+    Math.max(1, pomo.sessionsBeforeLongBreak)
+  )
+
+  const validCompletionSounds = [
+    "off",
+    "soft-bell",
+    "chime",
+    "digital",
+    "minimal",
+  ] as const
+  const rawCompletion = raw.sound?.completionSound as string | undefined
+  const completionSound = validCompletionSounds.includes(
+    rawCompletion as (typeof validCompletionSounds)[number]
+  )
+    ? (rawCompletion as SoundSettings["completionSound"])
+    : rawCompletion === "bell"
+      ? "soft-bell"
+      : rawCompletion === "soft"
+        ? "minimal"
+        : DEFAULT_SETTINGS.sound.completionSound
+
+  const sound: SoundSettings = {
+    enabled:
+      typeof raw.sound?.enabled === "boolean"
+        ? raw.sound.enabled
+        : DEFAULT_SETTINGS.sound.enabled,
+    completionSound,
+    ambientSound:
+      raw.sound?.ambientSound ?? DEFAULT_SETTINGS.sound.ambientSound,
+    volume:
+      typeof raw.sound?.volume === "number"
+        ? Math.min(1, Math.max(0, raw.sound.volume))
+        : DEFAULT_SETTINGS.sound.volume,
+  }
+
+  const rawCd = raw.countdownDuration
+  const countdownDuration: CountdownDuration =
+    rawCd &&
+    typeof rawCd === "object" &&
+    typeof rawCd.hours === "number" &&
+    Number.isFinite(rawCd.hours) &&
+    typeof rawCd.minutes === "number" &&
+    Number.isFinite(rawCd.minutes) &&
+    typeof rawCd.seconds === "number" &&
+    Number.isFinite(rawCd.seconds)
+      ? {
+          hours: Math.min(99, Math.max(0, Math.floor(rawCd.hours))),
+          minutes: Math.min(59, Math.max(0, Math.floor(rawCd.minutes))),
+          seconds: Math.min(59, Math.max(0, Math.floor(rawCd.seconds))),
+        }
+      : DEFAULT_SETTINGS.countdownDuration
+
+  return {
+    mode,
+    pattern,
+    backgroundId,
+    sceneId: raw.sceneId ?? DEFAULT_SETTINGS.sceneId,
+    theme,
+    fontId,
+    fontScale,
+    fullscreenFontScale,
+    reducedMotion: Boolean(raw.reducedMotion ?? false),
+    rememberTimerState:
+      typeof raw.rememberTimerState === "boolean"
+        ? raw.rememberTimerState
+        : DEFAULT_SETTINGS.rememberTimerState,
+    notificationsEnabled: Boolean(raw.notificationsEnabled ?? false),
+    countdownDuration,
+    pomodoro: pomo,
+    sound,
+  }
+}
+
+export function readSettingsData(): FocuslySettings {
+  if (typeof window === "undefined") return DEFAULT_SETTINGS
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY)
+    if (raw !== null) {
+      if (raw === cachedRaw) return cachedSettings
+      const parsed = JSON.parse(raw) as Partial<SettingsStorage>
+      if (parsed && parsed.version === 1 && parsed.data) {
+        const sanitized = sanitizeSettings(parsed.data)
+        cachedRaw = raw
+        cachedSettings = sanitized
+        return sanitized
+      }
+      return DEFAULT_SETTINGS
+    }
+
+    // One-time migration from legacy individual keys
+    const migrated = sanitizeSettings({
+      mode: readLegacyJson<TimerMode>("focusly:mode") ?? undefined,
+      pattern: readLegacyJson<TimerPatternId>("focusly:pattern") ?? undefined,
+      backgroundId:
+        readLegacyJson<BackgroundId | null>("focusly:background") ?? undefined,
+      sceneId: readLegacyJson<SceneId>("focusly:scene") ?? undefined,
+      theme: readLegacyJson<ThemeId>("focusly:theme") ?? undefined,
+      fontId: readLegacyJson<TimerFontId>("focusly:font") ?? undefined,
+      fontScale: readLegacyJson<number>("focusly:font-scale") ?? undefined,
+      fullscreenFontScale:
+        readLegacyJson<number>("focusly:fullscreen-font-scale") ?? undefined,
+      notificationsEnabled:
+        readLegacyJson<boolean>("focusly:notifications") ?? undefined,
+      countdownDuration:
+        readLegacyJson<CountdownDuration>("focusly:countdown") ?? undefined,
+      pomodoro:
+        readLegacyJson<PomodoroSettings>("focusly:pomodoro") ?? undefined,
+      sound: readLegacyJson<SoundSettings>("focusly:sound") ?? undefined,
+    })
+
+    writeSettingsData(migrated)
+    return migrated
+  } catch {
+    return DEFAULT_SETTINGS
+  }
+}
+
+export function writeSettingsData(data: FocuslySettings): void {
+  if (typeof window === "undefined") return
+  try {
+    const sanitized = sanitizeSettings(data)
+    const payload: SettingsStorage = { version: 1, data: sanitized }
+    const serialized = JSON.stringify(payload)
+    window.localStorage.setItem(SETTINGS_STORAGE_KEY, serialized)
+    cachedRaw = serialized
+    cachedSettings = sanitized
+    window.dispatchEvent(new CustomEvent(SETTINGS_EVENT))
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function clearAllFocuslyData(): void {
+  if (typeof window === "undefined") return
+  try {
+    Object.keys(window.localStorage)
+      .filter((k) => k.startsWith("focusly:"))
+      .forEach((k) => window.localStorage.removeItem(k))
+    window.localStorage.setItem("focusly:analytics-seeded-30d", "true")
+    cachedRaw = null
+    cachedSettings = DEFAULT_SETTINGS
+    window.dispatchEvent(new CustomEvent(SETTINGS_EVENT))
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getSettingsServerSnapshot(): FocuslySettings {
+  return DEFAULT_SETTINGS
+}
