@@ -28,8 +28,12 @@ const decodedUrlCache = new Set<string>()
 const inflightPreloads = new Set<string>()
 
 /** Preload and decode a background WebP on hover/focus for instant switching. */
-export function preloadBackground(src: string): void {
+export function preloadBackground(
+  src: string,
+  type: "image" | "video" = "image"
+): void {
   if (typeof window === "undefined") return
+  if (type === "video") return
   if (decodedUrlCache.has(src) || inflightPreloads.has(src)) return
   inflightPreloads.add(src)
   const img = new window.Image()
@@ -107,7 +111,7 @@ export const BackgroundLayer = React.memo(function BackgroundLayer({
       }, 650)
     }
 
-    if (decodedUrlCache.has(targetBg.src)) {
+    if (targetBg.type === "video" || decodedUrlCache.has(targetBg.src)) {
       startCrossfade()
     } else {
       const img = new window.Image()
@@ -177,40 +181,81 @@ export const BackgroundLayer = React.memo(function BackgroundLayer({
       }}
       aria-hidden="true"
     >
-      {displayActive && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={displayActive.src}
-          alt=""
-          decoding="async"
-          className={cn(
-            "absolute inset-0 size-full object-cover transition-transform duration-700 ease-out motion-reduce:transition-none",
-            scaleClass
-          )}
-          style={{
-            objectPosition: displayActive.position,
-            filter: cssFilter,
-          }}
-        />
-      )}
+      {displayActive &&
+        (displayActive.type === "video" ? (
+          <video
+            key={displayActive.id}
+            src={displayActive.src}
+            poster={displayActive.thumbSrc}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            className={cn(
+              "absolute inset-0 size-full object-cover transition-transform duration-700 ease-out motion-reduce:transition-none",
+              scaleClass
+            )}
+            style={{
+              objectPosition: displayActive.position,
+              filter: cssFilter,
+            }}
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={displayActive.src}
+            alt=""
+            decoding="async"
+            className={cn(
+              "absolute inset-0 size-full object-cover transition-transform duration-700 ease-out motion-reduce:transition-none",
+              scaleClass
+            )}
+            style={{
+              objectPosition: displayActive.position,
+              filter: cssFilter,
+            }}
+          />
+        ))}
 
-      {displayIncoming && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={displayIncoming.src}
-          alt=""
-          decoding="async"
-          className={cn(
-            "absolute inset-0 size-full object-cover transition-[opacity,transform] duration-600 ease-out motion-reduce:duration-0",
-            incomingVisible ? "opacity-100" : "opacity-0",
-            scaleClass
-          )}
-          style={{
-            objectPosition: displayIncoming.position,
-            filter: cssFilter,
-          }}
-        />
-      )}
+      {displayIncoming &&
+        (displayIncoming.type === "video" ? (
+          <video
+            key={`incoming-${displayIncoming.id}`}
+            src={displayIncoming.src}
+            poster={displayIncoming.thumbSrc}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            className={cn(
+              "absolute inset-0 size-full object-cover transition-[opacity,transform] duration-600 ease-out motion-reduce:duration-0",
+              incomingVisible ? "opacity-100" : "opacity-0",
+              scaleClass
+            )}
+            style={{
+              objectPosition: displayIncoming.position,
+              filter: cssFilter,
+            }}
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={displayIncoming.src}
+            alt=""
+            decoding="async"
+            className={cn(
+              "absolute inset-0 size-full object-cover transition-[opacity,transform] duration-600 ease-out motion-reduce:duration-0",
+              incomingVisible ? "opacity-100" : "opacity-0",
+              scaleClass
+            )}
+            style={{
+              objectPosition: displayIncoming.position,
+              filter: cssFilter,
+            }}
+          />
+        ))}
 
       {/* Foggy / misty atmospheric veil */}
       {backgroundFilter.fog > 0 && (

@@ -28,33 +28,33 @@ export function PeriodSelector({
       >
         <TabsTrigger
           value="today"
-          className="rounded-full px-3 text-xs text-inherit opacity-75 data-active:bg-white/15 data-active:text-inherit data-active:opacity-100"
+          className="rounded-full px-3 text-xs text-inherit opacity-75 data-active:bg-foreground/12 data-active:text-inherit data-active:opacity-100"
         >
           Today
         </TabsTrigger>
         <TabsTrigger
           value="7d"
-          className="rounded-full px-3 text-xs text-inherit opacity-75 data-active:bg-white/15 data-active:text-inherit data-active:opacity-100"
+          className="rounded-full px-3 text-xs text-inherit opacity-75 data-active:bg-foreground/12 data-active:text-inherit data-active:opacity-100"
         >
           7 Days
         </TabsTrigger>
         <TabsTrigger
           value="30d"
-          className="rounded-full px-3 text-xs text-inherit opacity-75 data-active:bg-white/15 data-active:text-inherit data-active:opacity-100"
+          className="rounded-full px-3 text-xs text-inherit opacity-75 data-active:bg-foreground/12 data-active:text-inherit data-active:opacity-100"
         >
           30 Days
         </TabsTrigger>
         {include90d && (
           <TabsTrigger
             value="90d"
-            className="rounded-full px-3 text-xs text-inherit opacity-75 data-active:bg-white/15 data-active:text-inherit data-active:opacity-100"
+            className="rounded-full px-3 text-xs text-inherit opacity-75 data-active:bg-foreground/12 data-active:text-inherit data-active:opacity-100"
           >
             90 Days
           </TabsTrigger>
         )}
         <TabsTrigger
           value="all"
-          className="rounded-full px-3 text-xs text-inherit opacity-75 data-active:bg-white/15 data-active:text-inherit data-active:opacity-100"
+          className="rounded-full px-3 text-xs text-inherit opacity-75 data-active:bg-foreground/12 data-active:text-inherit data-active:opacity-100"
         >
           All Time
         </TabsTrigger>

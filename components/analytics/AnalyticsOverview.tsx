@@ -377,7 +377,7 @@ export function AnalyticsOverview() {
                       <Link
                         key={day.date}
                         href={`/analytics/history?date=${day.date}`}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 transition hover:bg-white/10"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 transition hover:bg-foreground/8"
                         style={{
                           backgroundColor: "var(--timer-pill-bg)",
                           borderColor: "var(--timer-border)",

@@ -1,7 +1,6 @@
 "use client"
 
-import { Check, LayoutGrid, Palette, Type } from "lucide-react"
-import { ThemeSelector } from "@/components/theme/ThemeSelector"
+import { Check, LayoutGrid, Type } from "lucide-react"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -22,17 +21,14 @@ import {
 } from "@/lib/fonts"
 import { TIMER_PATTERNS } from "@/lib/timer-patterns"
 import { cn } from "@/lib/utils"
-import type { ThemeId } from "@/types/theme"
 import type { TimerFontId, TimerPatternId } from "@/types/timer"
 
 interface AppearanceSettingsProps {
   pattern: TimerPatternId
-  themeId: ThemeId
   fontId: TimerFontId
   fontScale: number
   fullscreenFontScale: number
   onSelectPattern: (pattern: TimerPatternId) => void
-  onSelectTheme: (themeId: ThemeId) => void
   onSelectFont: (fontId: TimerFontId) => void
   onChangeFontScale: (fontScale: number) => void
   onChangeFullscreenFontScale: (fullscreenFontScale: number) => void
@@ -93,12 +89,10 @@ function PatternPreview({ id }: { id: TimerPatternId }) {
 
 export function AppearanceSettings({
   pattern,
-  themeId,
   fontId,
   fontScale,
   fullscreenFontScale,
   onSelectPattern,
-  onSelectTheme,
   onSelectFont,
   onChangeFontScale,
   onChangeFullscreenFontScale,
@@ -152,24 +146,6 @@ export function AppearanceSettings({
             )
           })}
         </div>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <div className="flex items-start gap-2.5">
-          <Palette className="mt-0.5 size-4 text-primary" />
-          <div className="flex flex-col gap-0.5">
-            <h3 className="text-sm font-semibold">Theme</h3>
-            <p className="text-xs text-muted-foreground">
-              Change the overall look and feel
-            </p>
-          </div>
-        </div>
-
-        <ThemeSelector
-          selectedTheme={themeId}
-          onSelectTheme={onSelectTheme}
-          compact
-        />
       </section>
 
       <section className="flex flex-col gap-3">

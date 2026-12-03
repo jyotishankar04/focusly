@@ -58,11 +58,9 @@ import {
   type FocuslySettings,
   type SettingsStorage,
 } from "@/lib/settings-storage"
-import { THEMES } from "@/lib/themes"
 import { TIMER_PATTERNS } from "@/lib/timer-patterns"
 import { cn } from "@/lib/utils"
 import type { AnalyticsData, AnalyticsStorage } from "@/types/analytics"
-import type { ThemeId } from "@/types/theme"
 import type { TimerMode, TimerPatternId } from "@/types/timer"
 
 type SettingsSection =
@@ -134,14 +132,6 @@ export function SettingsView() {
     },
     [updateSettings]
   )
-
-  const handleSelectTheme = (nextTheme: ThemeId) => {
-    const theme = THEMES[nextTheme]
-    saveWithFeedback({
-      theme: nextTheme,
-      ...(theme ? { sceneId: theme.defaultScene } : {}),
-    })
-  }
 
   const handleToggleNotifications = async (checked: boolean) => {
     if (!checked) {
@@ -279,8 +269,8 @@ export function SettingsView() {
                 className={cn(
                   "flex shrink-0 items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                   isActive
-                    ? "bg-white/15 opacity-100"
-                    : "border-transparent opacity-75 hover:bg-white/10 hover:opacity-100"
+                    ? "bg-foreground/12 opacity-100"
+                    : "border-transparent opacity-75 hover:bg-foreground/8 hover:opacity-100"
                 )}
                 style={{
                   borderColor: isActive
@@ -376,11 +366,9 @@ export function SettingsView() {
                   <BackgroundSelector
                     open={bgPopoverOpen}
                     onOpenChange={setBgPopoverOpen}
-                    themeId={settings.theme}
                     backgroundId={settings.backgroundId}
                     backgroundRotation={settings.backgroundRotation}
                     backgroundFilter={settings.backgroundFilter}
-                    onSelectTheme={handleSelectTheme}
                     onSelectBackground={(next) =>
                       saveWithFeedback({ backgroundId: next })
                     }
@@ -572,14 +560,12 @@ export function SettingsView() {
 
                 <AppearanceSettings
                   pattern={settings.pattern}
-                  themeId={settings.theme}
                   fontId={settings.fontId}
                   fontScale={settings.fontScale}
                   fullscreenFontScale={settings.fullscreenFontScale}
                   onSelectPattern={(next) =>
                     saveWithFeedback({ pattern: next })
                   }
-                  onSelectTheme={handleSelectTheme}
                   onSelectFont={(next) => saveWithFeedback({ fontId: next })}
                   onChangeFontScale={(next) =>
                     saveWithFeedback({ fontScale: next })
@@ -650,7 +636,7 @@ export function SettingsView() {
                       }}
                     >
                       <span className="opacity-85">{item.action}</span>
-                      <kbd className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 font-mono text-xs font-medium">
+                      <kbd className="rounded-lg border border-foreground/15 bg-foreground/8 px-2.5 py-1 font-mono text-xs font-medium">
                         {item.key}
                       </kbd>
                     </div>

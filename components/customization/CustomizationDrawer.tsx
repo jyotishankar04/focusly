@@ -15,7 +15,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { AppearanceSettings } from "@/components/customization/AppearanceSettings"
 import { SoundSettings } from "@/components/customization/SoundSettings"
 import { TimerSettings } from "@/components/customization/TimerSettings"
-import type { ThemeId } from "@/types/theme"
 import type {
   PomodoroSettings,
   SoundSettings as SoundSettingsType,
@@ -27,14 +26,12 @@ interface CustomizationDrawerProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   pattern: TimerPatternId
-  themeId: ThemeId
   fontId: TimerFontId
   fontScale: number
   fullscreenFontScale: number
   pomodoroSettings: PomodoroSettings
   soundSettings: SoundSettingsType
   onSelectPattern: (pattern: TimerPatternId) => void
-  onSelectTheme: (themeId: ThemeId) => void
   onSelectFont: (fontId: TimerFontId) => void
   onChangeFontScale: (fontScale: number) => void
   onChangeFullscreenFontScale: (fullscreenFontScale: number) => void
@@ -61,14 +58,12 @@ export function CustomizationDrawer({
   open,
   onOpenChange,
   pattern,
-  themeId,
   fontId,
   fontScale,
   fullscreenFontScale,
   pomodoroSettings,
   soundSettings,
   onSelectPattern,
-  onSelectTheme,
   onSelectFont,
   onChangeFontScale,
   onChangeFullscreenFontScale,
@@ -111,12 +106,10 @@ export function CustomizationDrawer({
           <TabsContent value="appearance" className="mt-0">
             <AppearanceSettings
               pattern={pattern}
-              themeId={themeId}
               fontId={fontId}
               fontScale={fontScale}
               fullscreenFontScale={fullscreenFontScale}
               onSelectPattern={onSelectPattern}
-              onSelectTheme={onSelectTheme}
               onSelectFont={onSelectFont}
               onChangeFontScale={onChangeFontScale}
               onChangeFullscreenFontScale={onChangeFullscreenFontScale}

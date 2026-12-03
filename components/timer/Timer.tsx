@@ -71,13 +71,11 @@ import {
   FULLSCREEN_FONT_SCALE_MIN,
 } from "@/lib/fonts"
 import { sendTimerNotification } from "@/lib/notifications"
-import { backgrounds } from "@/lib/backgrounds"
+import { backgrounds, getBackgroundPool } from "@/lib/backgrounds"
 import { DEFAULT_SETTINGS } from "@/lib/settings-storage"
 import { playCompletionSound } from "@/lib/sounds"
-import { THEMES } from "@/lib/themes"
 import { durationToMs, msToTimeParts } from "@/lib/timer-engine"
 import { cn } from "@/lib/utils"
-import type { ThemeId } from "@/types/theme"
 import type { TimerMode } from "@/types/timer"
 
 export function Timer() {
@@ -128,18 +126,24 @@ export function Timer() {
   React.useEffect(() => {
     if (backgroundRotation.mode !== "auto") return
 
+    const filteredPool = getBackgroundPool(
+      backgroundRotation.source,
+      backgroundRotation.category
+    )
+    const activePool = filteredPool.length > 0 ? filteredPool : backgrounds
     const intervalMs = Math.max(10, backgroundRotation.intervalSeconds) * 1000
+
     const id = window.setInterval(() => {
       const currentId = backgroundIdRef.current
       if (backgroundRotation.order === "sequential") {
-        const currentIdx = backgrounds.findIndex((b) => b.id === currentId)
+        const currentIdx = activePool.findIndex((b) => b.id === currentId)
         const nextIdx =
-          currentIdx === -1 ? 0 : (currentIdx + 1) % backgrounds.length
-        const next = backgrounds[nextIdx]
+          currentIdx === -1 ? 0 : (currentIdx + 1) % activePool.length
+        const next = activePool[nextIdx]
         if (next) updateSettings({ backgroundId: next.id })
       } else {
-        const candidates = backgrounds.filter((b) => b.id !== currentId)
-        const pool = candidates.length > 0 ? candidates : backgrounds
+        const candidates = activePool.filter((b) => b.id !== currentId)
+        const pool = candidates.length > 0 ? candidates : activePool
         const random = pool[Math.floor(Math.random() * pool.length)]
         if (random) updateSettings({ backgroundId: random.id })
       }
@@ -150,6 +154,8 @@ export function Timer() {
     backgroundRotation.mode,
     backgroundRotation.intervalSeconds,
     backgroundRotation.order,
+    backgroundRotation.source,
+    backgroundRotation.category,
     updateSettings,
   ])
 
@@ -329,17 +335,6 @@ export function Timer() {
       stopwatch.reset()
     }
   }, [countdown, countdownMs, finishTracking, mode, pomodoro, stopwatch])
-
-  const handleSelectTheme = React.useCallback(
-    (nextTheme: ThemeId) => {
-      const theme = THEMES[nextTheme]
-      updateSettings({
-        theme: nextTheme,
-        ...(theme ? { sceneId: theme.defaultScene } : {}),
-      })
-    },
-    [updateSettings]
-  )
 
   const handleSelectMode = React.useCallback(
     (nextMode: TimerMode) => {
@@ -737,11 +732,9 @@ export function Timer() {
           <BackgroundSelector
             open={scenePopoverOpen}
             onOpenChange={setScenePopoverOpen}
-            themeId={themeId}
             backgroundId={backgroundId}
             backgroundRotation={backgroundRotation}
             backgroundFilter={backgroundFilter}
-            onSelectTheme={handleSelectTheme}
             onSelectBackground={(next) => updateSettings({ backgroundId: next })}
             onChangeRotation={(next) =>
               updateSettings({ backgroundRotation: next })
@@ -805,14 +798,12 @@ export function Timer() {
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         pattern={pattern}
-        themeId={themeId}
         fontId={fontId}
         fontScale={fontScale}
         fullscreenFontScale={fullscreenFontScale}
         pomodoroSettings={normalizedPomodoro}
         soundSettings={soundSettings}
         onSelectPattern={(next) => updateSettings({ pattern: next })}
-        onSelectTheme={handleSelectTheme}
         onSelectFont={(next) => updateSettings({ fontId: next })}
         onChangeFontScale={(next) => updateSettings({ fontScale: next })}
         onChangeFullscreenFontScale={(next) =>

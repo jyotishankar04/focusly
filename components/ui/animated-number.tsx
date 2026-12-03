@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useState } from 'react'
 import { motion, AnimatePresence, type Variants } from "framer-motion"
 import { cn } from "@/lib/utils"
 
@@ -28,34 +28,7 @@ function AnimatedNumber({
 }
 
 function SingleNumberHolder({ value }: { value: string }) {
-    const [height, setHeight] = useState<string | null>(null)
-    const containerRef = useRef<HTMLSpanElement>(null)
     const notANumber = Number.isNaN(Number.parseInt(value, 10))
-
-    useEffect(() => {
-        const element = containerRef.current
-        if (!element) return
-
-        const target = element.firstElementChild ?? element
-        const updateHeight = () => {
-            const rectHeight = target.getBoundingClientRect().height
-            if (rectHeight > 0) {
-                setHeight(`${rectHeight}px`)
-                return
-            }
-            const computed = getComputedStyle(target).height
-            if (computed && computed !== "auto") {
-                setHeight(computed)
-            }
-        }
-
-        updateHeight()
-
-        if (typeof ResizeObserver === "undefined") return
-        const observer = new ResizeObserver(updateHeight)
-        observer.observe(target)
-        return () => observer.disconnect()
-    }, [])
 
     const vars = {
         init: { opacity: 0 },
@@ -65,13 +38,12 @@ function SingleNumberHolder({ value }: { value: string }) {
 
     return (
         <span
-            className="relative inline-flex items-center justify-center"
+            className="relative inline-flex items-center justify-center leading-none"
             style={{
-                height: notANumber ? "auto" : height || "auto",
+                height: notANumber ? "auto" : "1em",
                 overflowY: notANumber ? "visible" : "hidden",
                 overflowX: "clip",
             }}
-            ref={notANumber ? undefined : containerRef}
         >
             {notANumber && (
                 <motion.span
@@ -81,22 +53,19 @@ function SingleNumberHolder({ value }: { value: string }) {
                     variants={vars}
                     key={value}
                     layout="size"
-                    className="inline-block"
+                    className="inline-block leading-none"
                 >
                     {value}
                 </motion.span>
             )}
-            {!notANumber && <RenderStrip value={value} eleHeight={height} />}
+            {!notANumber && <RenderStrip value={value} />}
         </span>
     )
 }
 
 const zeroToNine = Array.from({ length: 10 }, (_, k) => k)
 
-function RenderStrip({ eleHeight, value }: { eleHeight: string | null, value: string }) {
-    const heightInNumber = Number.parseFloat(eleHeight?.replace("px", "") || "48")
-    const negative = heightInNumber * -1
-    const pos = heightInNumber
+function RenderStrip({ value }: { value: string }) {
     const [{ current: trackedValue, prev: prevValue }, setHistory] = useState({
         current: value,
         prev: value,
@@ -107,47 +76,45 @@ function RenderStrip({ eleHeight, value }: { eleHeight: string | null, value: st
     }
 
     // Convert string values to numbers for comparison
-    const currentVal = parseInt(value)
-    const prevVal = parseInt(prevValue)
+    const currentVal = parseInt(value, 10)
+    const prevVal = parseInt(prevValue, 10)
 
-    // Calculate direction based on value change
+    // Offset in em units: 1 digit = 1em
     const diff = prevVal - currentVal
-    const dir = currentVal > prevVal ? pos * diff * -1 : negative * diff
+    const dirEm = currentVal > prevVal ? diff * -1 : -diff
 
     return (
         <AnimatePresence mode='wait'>
             <motion.span
                 key={value}
-                initial={{ y: dir }}
-                animate={{ y: 0 }}
-                exit={{ y: 0, transition: { duration: 0.1 } }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
-                className='relative inline-flex flex-col'
+                initial={{ y: `${dirEm}em` }}
+                animate={{ y: "0em" }}
+                exit={{ y: "0em", transition: { duration: 0.1 } }}
+                transition={{ duration: 0.45, ease: "easeOut" }}
+                className='relative inline-flex h-[1em] flex-col leading-none'
             >
                 {/* Numbers smaller than current */}
-                <motion.span
-                    layout
+                <span
                     key={`negative-${value}`}
-                    className={cn('flex flex-col items-center absolute bottom-full left-0')}
+                    className='flex flex-col items-center absolute bottom-full left-0 leading-none'
                 >
                     {zeroToNine.filter(val => val < currentVal).map((val, idx) => (
-                        <span key={`${val}_${idx}`}>{val}</span>
+                        <span key={`${val}_${idx}`} className='inline-flex h-[1em] items-center leading-none'>{val}</span>
                     ))}
-                </motion.span>
+                </span>
 
                 {/* Current Number */}
-                <span key={`current-${value}`}>{value}</span>
+                <span key={`current-${value}`} className='inline-flex h-[1em] items-center leading-none'>{value}</span>
 
                 {/* Numbers larger than current */}
-                <motion.span
-                    layout
+                <span
                     key={`positive-${value}`}
-                    className={cn('flex flex-col items-center absolute top-full left-0')}
+                    className='flex flex-col items-center absolute top-full left-0 leading-none'
                 >
                     {zeroToNine.filter(val => val > currentVal).map((val, idx) => (
-                        <span key={`${val}_${idx}`}>{val}</span>
+                        <span key={`${val}_${idx}`} className='inline-flex h-[1em] items-center leading-none'>{val}</span>
                     ))}
-                </motion.span>
+                </span>
             </motion.span>
         </AnimatePresence>
     )

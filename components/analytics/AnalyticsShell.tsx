@@ -34,7 +34,23 @@ export function AnalyticsShell({ children }: { children: React.ReactNode }) {
       fullscreenFontScale={settings.fullscreenFontScale}
       reducedMotion={settings.reducedMotion}
     >
-      <div className="flex min-h-dvh w-full flex-col lg:h-dvh lg:flex-row lg:overflow-hidden">
+      <div
+        className="flex min-h-dvh w-full flex-col lg:h-dvh lg:flex-row lg:overflow-hidden"
+        style={
+          {
+            "--timer-surface":
+              "color-mix(in srgb, var(--popover) 90%, transparent)",
+            "--timer-glass-bg":
+              "color-mix(in srgb, var(--popover) 84%, transparent)",
+            "--timer-glass-border":
+              "color-mix(in srgb, var(--foreground) 12%, transparent)",
+            "--timer-border":
+              "color-mix(in srgb, var(--foreground) 12%, transparent)",
+            "--timer-pill-bg":
+              "color-mix(in srgb, var(--popover) 80%, transparent)",
+          } as React.CSSProperties
+        }
+      >
         {/* Desktop Sidebar (Fixed) */}
         <aside
           className="hidden w-60 shrink-0 flex-col justify-between border-r p-5 backdrop-blur-xl lg:flex lg:h-dvh"
@@ -58,7 +74,7 @@ export function AnalyticsShell({ children }: { children: React.ReactNode }) {
             <nav className="flex flex-col gap-1.5" aria-label="Primary">
               <Link
                 href="/"
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium opacity-75 transition hover:bg-white/10 hover:opacity-100"
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium opacity-75 transition hover:bg-foreground/8 hover:opacity-100"
               >
                 <Clock className="size-4" />
                 <span>Timer</span>
@@ -69,21 +85,21 @@ export function AnalyticsShell({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
                   isAnalytics && !isHistory
-                    ? "bg-white/15 opacity-100"
-                    : "opacity-80 hover:bg-white/10 hover:opacity-100"
+                    ? "bg-foreground/12 opacity-100"
+                    : "opacity-80 hover:bg-foreground/8 hover:opacity-100"
                 )}
               >
                 <BarChart3 className="size-4" />
                 <span>Analytics</span>
               </Link>
 
-              <div className="ml-4 flex flex-col gap-1 border-l border-white/10 pl-3">
+              <div className="ml-4 flex flex-col gap-1 border-l border-foreground/12 pl-3">
                 <Link
                   href="/analytics"
                   className={cn(
                     "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition",
                     isAnalytics && !isHistory
-                      ? "bg-white/12 opacity-100"
+                      ? "bg-foreground/10 opacity-100"
                       : "opacity-70 hover:opacity-100"
                   )}
                 >
@@ -95,7 +111,7 @@ export function AnalyticsShell({ children }: { children: React.ReactNode }) {
                   className={cn(
                     "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition",
                     isHistory
-                      ? "bg-white/12 opacity-100"
+                      ? "bg-foreground/10 opacity-100"
                       : "opacity-70 hover:opacity-100"
                   )}
                 >
@@ -109,8 +125,8 @@ export function AnalyticsShell({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
                   isSettings
-                    ? "bg-white/15 opacity-100"
-                    : "opacity-80 hover:bg-white/10 hover:opacity-100"
+                    ? "bg-foreground/12 opacity-100"
+                    : "opacity-80 hover:bg-foreground/8 hover:opacity-100"
                 )}
               >
                 <Settings className="size-4" />
@@ -122,8 +138,8 @@ export function AnalyticsShell({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
                   isAbout
-                    ? "bg-white/15 opacity-100"
-                    : "opacity-80 hover:bg-white/10 hover:opacity-100"
+                    ? "bg-foreground/12 opacity-100"
+                    : "opacity-80 hover:bg-foreground/8 hover:opacity-100"
                 )}
               >
                 <Info className="size-4" />
@@ -170,7 +186,7 @@ export function AnalyticsShell({ children }: { children: React.ReactNode }) {
           <nav className="flex items-center gap-1.5" aria-label="Mobile navigation">
             <Link
               href="/"
-              className="rounded-full px-3 py-1.5 text-xs font-medium opacity-75 hover:bg-white/10 hover:opacity-100"
+              className="rounded-full px-3 py-1.5 text-xs font-medium opacity-75 hover:bg-foreground/8 hover:opacity-100"
             >
               Timer
             </Link>
@@ -179,8 +195,8 @@ export function AnalyticsShell({ children }: { children: React.ReactNode }) {
               className={cn(
                 "rounded-full px-3 py-1.5 text-xs font-medium",
                 isAnalytics && !isHistory
-                  ? "bg-white/15"
-                  : "opacity-75 hover:bg-white/10"
+                  ? "bg-foreground/12"
+                  : "opacity-75 hover:bg-foreground/8"
               )}
             >
               Overview
@@ -189,7 +205,7 @@ export function AnalyticsShell({ children }: { children: React.ReactNode }) {
               href="/analytics/history"
               className={cn(
                 "rounded-full px-3 py-1.5 text-xs font-medium",
-                isHistory ? "bg-white/15" : "opacity-75 hover:bg-white/10"
+                isHistory ? "bg-foreground/12" : "opacity-75 hover:bg-foreground/8"
               )}
             >
               History
@@ -198,7 +214,7 @@ export function AnalyticsShell({ children }: { children: React.ReactNode }) {
               href="/settings"
               className={cn(
                 "rounded-full px-3 py-1.5 text-xs font-medium",
-                isSettings ? "bg-white/15" : "opacity-75 hover:bg-white/10"
+                isSettings ? "bg-foreground/12" : "opacity-75 hover:bg-foreground/8"
               )}
             >
               Settings
@@ -207,7 +223,7 @@ export function AnalyticsShell({ children }: { children: React.ReactNode }) {
               href="/about"
               className={cn(
                 "rounded-full px-3 py-1.5 text-xs font-medium",
-                isAbout ? "bg-white/15" : "opacity-75 hover:bg-white/10"
+                isAbout ? "bg-foreground/12" : "opacity-75 hover:bg-foreground/8"
               )}
             >
               About
@@ -216,7 +232,13 @@ export function AnalyticsShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Main Content (Fixed frame on desktop, cards scroll internally) */}
-        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 sm:px-8 sm:py-8 lg:overflow-hidden">
+        <main
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 backdrop-blur-[2px] sm:px-8 sm:py-8 lg:overflow-hidden"
+          style={{
+            backgroundColor:
+              "color-mix(in srgb, var(--popover) 24%, transparent)",
+          }}
+        >
           <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-6">
             {children}
           </div>

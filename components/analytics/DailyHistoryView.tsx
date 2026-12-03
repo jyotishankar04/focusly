@@ -128,7 +128,7 @@ export function DailyHistoryView() {
               <TabsTrigger
                 key={val}
                 value={val}
-                className="rounded-full px-3 text-xs text-inherit opacity-75 data-active:bg-white/15 data-active:text-inherit data-active:opacity-100"
+                className="rounded-full px-3 text-xs text-inherit opacity-75 data-active:bg-foreground/12 data-active:text-inherit data-active:opacity-100"
               >
                 {label}
               </TabsTrigger>
@@ -339,8 +339,8 @@ export function DailyHistoryView() {
                       className={cn(
                         "flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition",
                         isSelected
-                          ? "border-primary bg-white/15"
-                          : "hover:bg-white/10"
+                          ? "border-primary bg-foreground/12"
+                          : "hover:bg-foreground/8"
                       )}
                       style={{
                         borderColor: isSelected

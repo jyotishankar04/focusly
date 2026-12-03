@@ -105,7 +105,7 @@ export function AboutView() {
               simple workflow: open the app, choose Pomodoro, Countdown, or
               Stopwatch, and focus without distractions. All settings, session
               history, and analytics stay private on your device in{" "}
-              <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-foreground">
+              <code className="rounded bg-foreground/10 px-1.5 py-0.5 font-mono text-xs text-foreground">
                 localStorage
               </code>{" "}
               and work offline.

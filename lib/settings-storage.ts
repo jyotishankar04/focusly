@@ -1,6 +1,8 @@
 import {
+  BACKGROUND_CATEGORIES,
   DEFAULT_BACKGROUND_ID,
   getBackgroundById,
+  type BackgroundCategory,
   type BackgroundId,
 } from "@/lib/backgrounds"
 import {
@@ -27,11 +29,14 @@ export const SETTINGS_EVENT = "focusly:settings-updated"
 
 export type BackgroundChangeMode = "normal" | "auto"
 export type BackgroundRotationOrder = "sequential" | "shuffle"
+export type BackgroundRotationSource = "combined" | "images" | "videos"
 
 export interface BackgroundRotationSettings {
   mode: BackgroundChangeMode
   intervalSeconds: number
   order: BackgroundRotationOrder
+  source: BackgroundRotationSource
+  category: "all" | BackgroundCategory
 }
 
 export interface BackgroundFilterSettings {
@@ -77,6 +82,8 @@ export const DEFAULT_BACKGROUND_ROTATION: BackgroundRotationSettings = {
   mode: "normal",
   intervalSeconds: 300,
   order: "shuffle",
+  source: "combined",
+  category: "all",
 }
 
 export const DEFAULT_BACKGROUND_FILTER: BackgroundFilterSettings = {
@@ -406,6 +413,9 @@ export function sanitizeSettings(
   const rawRotation = raw.backgroundRotation as
     | Partial<BackgroundRotationSettings>
     | undefined
+  const validRotationCategories = new Set<string>(
+    BACKGROUND_CATEGORIES.map((c) => c.id)
+  )
   const backgroundRotation: BackgroundRotationSettings = {
     mode:
       rawRotation?.mode === "auto" || rawRotation?.mode === "normal"
@@ -421,6 +431,17 @@ export function sanitizeSettings(
       rawRotation?.order === "sequential" || rawRotation?.order === "shuffle"
         ? rawRotation.order
         : DEFAULT_BACKGROUND_ROTATION.order,
+    source:
+      rawRotation?.source === "combined" ||
+      rawRotation?.source === "images" ||
+      rawRotation?.source === "videos"
+        ? rawRotation.source
+        : DEFAULT_BACKGROUND_ROTATION.source,
+    category:
+      typeof rawRotation?.category === "string" &&
+      validRotationCategories.has(rawRotation.category)
+        ? rawRotation.category
+        : DEFAULT_BACKGROUND_ROTATION.category,
   }
 
   return {
