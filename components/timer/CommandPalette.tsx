@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   Maximize2,
   Pause,
+  PictureInPicture2,
   Play,
   RotateCcw,
   Settings,
@@ -45,6 +46,7 @@ interface CommandPaletteProps {
   onTogglePlayPause: () => void
   onReset: () => void
   onToggleFullscreen: () => void
+  onTogglePip?: () => void
   onSelectMode: (mode: TimerMode) => void
   onShuffleBackground: () => void
   onOpenBackgrounds: () => void
@@ -61,6 +63,7 @@ export function CommandPalette({
   onTogglePlayPause,
   onReset,
   onToggleFullscreen,
+  onTogglePip,
   onSelectMode,
   onShuffleBackground,
   onOpenBackgrounds,
@@ -116,6 +119,12 @@ export function CommandPalette({
               </span>
               <CommandShortcut>F</CommandShortcut>
             </CommandItem>
+            {onTogglePip && (
+              <CommandItem onSelect={() => run(onTogglePip)}>
+                <PictureInPicture2 />
+                <span>Pop Out Floating Mini Timer</span>
+              </CommandItem>
+            )}
           </CommandGroup>
 
           <CommandSeparator />

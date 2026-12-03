@@ -12,6 +12,7 @@ import {
   Maximize2,
   Minimize2,
   Pencil,
+  PictureInPicture2,
   Settings,
   Type,
   X,
@@ -70,6 +71,7 @@ import {
 } from "@/components/ui/tooltip"
 import { useFullscreen } from "@/hooks/useFullscreen"
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts"
+import { usePictureInPictureTimer } from "@/hooks/usePictureInPictureTimer"
 import { usePomodoro } from "@/hooks/usePomodoro"
 import { useSessionManager } from "@/hooks/useSessionManager"
 import { useSettings } from "@/hooks/useSettings"
@@ -467,6 +469,37 @@ export function Timer() {
     ? msToTimeParts(activeDisplayMs, mode).formatted
     : undefined
 
+  const pipPhaseLabel =
+    mode === "pomodoro"
+      ? pomodoro.phase === "focus"
+        ? `Focus · ${pomodoro.currentSession}/${pomodoro.totalSessions}`
+        : pomodoro.phase === "short-break"
+          ? "Short Break"
+          : "Long Break"
+      : mode === "countdown"
+        ? "Countdown"
+        : "Stopwatch"
+
+  const pipProgress =
+    mode === "pomodoro"
+      ? pomodoro.progress
+      : mode === "countdown"
+        ? countdownMs > 0
+          ? 1 - countdown.displayMs / countdownMs
+          : 0
+        : (stopwatch.displayMs % 60_000) / 60_000
+
+  const pip = usePictureInPictureTimer({
+    formattedTime: msToTimeParts(activeDisplayMs, mode).formatted,
+    mode,
+    phaseLabel: pipPhaseLabel,
+    status: activeStatus,
+    progress: pipProgress,
+    task: currentTask,
+    onToggle: handleTogglePlayPause,
+    onReset: handleReset,
+  })
+
   return (
     <ThemeProvider
       themeId={themeId}
@@ -677,6 +710,36 @@ export function Timer() {
               <BarChart3 />
             </TooltipTrigger>
             <TooltipContent>Analytics</TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={pip.toggle}
+                  aria-label={
+                    pip.isOpen
+                      ? "Close floating mini timer"
+                      : "Pop out floating mini timer"
+                  }
+                  className={cn(
+                    "size-11 rounded-full hover:opacity-100",
+                    pip.isOpen ? "bg-white/15 opacity-100" : "opacity-80"
+                  )}
+                  style={{ color: "var(--timer-fg)" }}
+                />
+              }
+            >
+              <PictureInPicture2 />
+            </TooltipTrigger>
+            <TooltipContent>
+              {pip.isOpen
+                ? "Close floating timer"
+                : "Pop out always-on-top timer"}
+            </TooltipContent>
           </Tooltip>
 
           <Tooltip>
@@ -898,6 +961,7 @@ export function Timer() {
         onTogglePlayPause={handleTogglePlayPause}
         onReset={handleReset}
         onToggleFullscreen={toggleFullscreen}
+        onTogglePip={pip.isSupported ? pip.toggle : undefined}
         onSelectMode={handleSelectMode}
         onShuffleBackground={() => {
           const pool = getBackgroundPool(
