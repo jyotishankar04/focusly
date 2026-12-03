@@ -287,6 +287,11 @@ export function DailyHistoryView() {
                           >
                             {session.mode}
                           </span>
+                          {session.task && (
+                            <span className="max-w-48 truncate rounded-full bg-foreground/10 px-2 py-0.5 text-[11px] font-medium">
+                              {session.task}
+                            </span>
+                          )}
                         </div>
 
                         <div className="flex items-center gap-3">

@@ -367,11 +367,22 @@ export function SettingsView() {
                     open={bgPopoverOpen}
                     onOpenChange={setBgPopoverOpen}
                     backgroundId={settings.backgroundId}
+                    favoriteBackgroundIds={settings.favoriteBackgroundIds}
                     backgroundRotation={settings.backgroundRotation}
                     backgroundFilter={settings.backgroundFilter}
                     onSelectBackground={(next) =>
                       saveWithFeedback({ backgroundId: next })
                     }
+                    onToggleFavorite={(id) => {
+                      const exists = settings.favoriteBackgroundIds.includes(id)
+                      saveWithFeedback({
+                        favoriteBackgroundIds: exists
+                          ? settings.favoriteBackgroundIds.filter(
+                              (item) => item !== id
+                            )
+                          : [id, ...settings.favoriteBackgroundIds],
+                      })
+                    }}
                     onChangeRotation={(next) =>
                       saveWithFeedback({ backgroundRotation: next })
                     }
@@ -379,6 +390,50 @@ export function SettingsView() {
                       saveWithFeedback({ backgroundFilter: next })
                     }
                   />
+                </div>
+
+                <Separator />
+
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex flex-col gap-0.5">
+                      <Label className="text-sm font-medium">
+                        Daily Focus Goal
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        Target daily focus duration shown in Analytics
+                      </p>
+                    </div>
+                    <span className="font-mono text-xs font-medium tabular-nums">
+                      {settings.dailyGoalMinutes >= 60
+                        ? `${Math.floor(settings.dailyGoalMinutes / 60)}h ${
+                            settings.dailyGoalMinutes % 60
+                              ? `${settings.dailyGoalMinutes % 60}m`
+                              : ""
+                          }`.trim()
+                        : `${settings.dailyGoalMinutes}m`}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[60, 120, 180, 240, 360, 480].map((mins) => (
+                      <Button
+                        key={mins}
+                        type="button"
+                        variant={
+                          settings.dailyGoalMinutes === mins
+                            ? "secondary"
+                            : "outline"
+                        }
+                        size="xs"
+                        onClick={() =>
+                          saveWithFeedback({ dailyGoalMinutes: mins })
+                        }
+                        className="rounded-full text-xs"
+                      >
+                        {mins / 60}h
+                      </Button>
+                    ))}
+                  </div>
                 </div>
 
                 <Separator />

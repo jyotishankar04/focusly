@@ -1,5 +1,5 @@
-const STATIC_CACHE = "focusly-static-v2"
-const MEDIA_CACHE = "focusly-media-v1"
+const STATIC_CACHE = "focusly-static-v3"
+const MEDIA_CACHE = "focusly-media-v2"
 const ACTIVE_CACHES = new Set([STATIC_CACHE, MEDIA_CACHE])
 
 const CORE_ASSETS = [
@@ -48,7 +48,7 @@ function isMediaAsset(url) {
   return (
     url.pathname.startsWith("/backgrounds/") ||
     url.pathname.startsWith("/sounds/") ||
-    /\.(webp|png|jpg|jpeg|mp3|wav)$/i.test(url.pathname)
+    /\.(webp|png|jpg|jpeg|mp3|wav|mp4|webm)$/i.test(url.pathname)
   )
 }
 
@@ -86,12 +86,13 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (isMediaAsset(url) || isStaticAsset(url)) {
+    if (request.headers.has("range")) return
     const targetCache = isMediaAsset(url) ? MEDIA_CACHE : STATIC_CACHE
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached
         return fetch(request).then((response) => {
-          if (response.ok) {
+          if (response.status === 200) {
             const copy = response.clone()
             caches.open(targetCache).then((cache) => cache.put(request, copy))
           }

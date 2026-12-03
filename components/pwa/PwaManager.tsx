@@ -1,14 +1,23 @@
 "use client"
 
 import * as React from "react"
-import { Check, RefreshCw, WifiOff } from "lucide-react"
+import { Check, Download, RefreshCw, WifiOff, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>
+}
+
+const INSTALL_DISMISSED_KEY = "focusly:install-dismissed"
 
 export function PwaManager() {
   const [isOffline, setIsOffline] = React.useState(false)
   const [showBackOnline, setShowBackOnline] = React.useState(false)
   const [waitingWorker, setWaitingWorker] =
     React.useState<ServiceWorker | null>(null)
+  const [installPrompt, setInstallPrompt] =
+    React.useState<BeforeInstallPromptEvent | null>(null)
 
   React.useEffect(() => {
     if (typeof window === "undefined") return
@@ -35,6 +44,25 @@ export function PwaManager() {
 
     window.addEventListener("offline", handleOffline)
     window.addEventListener("online", handleOnline)
+
+    const handleBeforeInstallPrompt = (event: Event) => {
+      try {
+        if (window.localStorage.getItem(INSTALL_DISMISSED_KEY) === "1") {
+          return
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      event.preventDefault()
+      setInstallPrompt(event as BeforeInstallPromptEvent)
+    }
+
+    const handleAppInstalled = () => {
+      setInstallPrompt(null)
+    }
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt)
+    window.addEventListener("appinstalled", handleAppInstalled)
 
     if ("serviceWorker" in navigator) {
       if (process.env.NODE_ENV !== "production") {
@@ -74,8 +102,31 @@ export function PwaManager() {
       if (backOnlineTimer !== null) window.clearTimeout(backOnlineTimer)
       window.removeEventListener("offline", handleOffline)
       window.removeEventListener("online", handleOnline)
+      window.removeEventListener(
+        "beforeinstallprompt",
+        handleBeforeInstallPrompt
+      )
+      window.removeEventListener("appinstalled", handleAppInstalled)
     }
   }, [])
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return
+    await installPrompt.prompt()
+    const choice = await installPrompt.userChoice.catch(() => null)
+    if (choice?.outcome === "accepted") {
+      setInstallPrompt(null)
+    }
+  }
+
+  const handleDismissInstall = () => {
+    setInstallPrompt(null)
+    try {
+      window.localStorage.setItem(INSTALL_DISMISSED_KEY, "1")
+    } catch {
+      // Ignore storage errors
+    }
+  }
 
   const handleApplyUpdate = () => {
     if (!waitingWorker) return
@@ -134,6 +185,32 @@ export function PwaManager() {
               Later
             </Button>
           </div>
+        </div>
+      )}
+      {installPrompt && !waitingWorker && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-40 flex items-center gap-3 rounded-2xl border border-white/15 bg-black/80 px-4 py-2.5 text-xs text-white shadow-xl backdrop-blur-xl"
+        >
+          <Download className="size-4 text-[#c4b5fd]" />
+          <span>Install Focusly for offline focus</span>
+          <Button
+            type="button"
+            size="xs"
+            onClick={handleInstallApp}
+            className="rounded-full"
+          >
+            Install
+          </Button>
+          <button
+            type="button"
+            aria-label="Dismiss install prompt"
+            onClick={handleDismissInstall}
+            className="rounded-full p-1 text-white/60 hover:text-white"
+          >
+            <X className="size-3.5" />
+          </button>
         </div>
       )}
     </>

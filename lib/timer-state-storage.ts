@@ -30,6 +30,7 @@ export interface PersistedSessionTracker {
   accumulatedMs: number
   type: SessionType
   mode: TimerMode
+  task?: string
 }
 
 export interface PersistedTimerRuntime {

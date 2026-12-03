@@ -37,7 +37,8 @@ export function useSessionManager(rememberTimerState: boolean) {
   )
 
   const beginSession = React.useCallback(
-    (type: SessionType, mode: TimerMode) => {
+    (type: SessionType, mode: TimerMode, task?: string) => {
+      const trimmedTask = task?.trim() || undefined
       const next: PersistedSessionTracker = {
         sessionId: `session_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         active: true,
@@ -46,6 +47,7 @@ export function useSessionManager(rememberTimerState: boolean) {
         accumulatedMs: 0,
         type,
         mode,
+        ...(trimmedTask ? { task: trimmedTask } : {}),
       }
       trackerRef.current = next
       persistTracker(next)
@@ -89,6 +91,7 @@ export function useSessionManager(rememberTimerState: boolean) {
           durationSeconds,
           startedAt: t.startedAtIso,
           endedAt: new Date(now).toISOString(),
+          task: t.task,
         })
       } else {
         analytics.cancelSession({
@@ -98,6 +101,7 @@ export function useSessionManager(rememberTimerState: boolean) {
           durationSeconds,
           startedAt: t.startedAtIso,
           endedAt: new Date(now).toISOString(),
+          task: t.task,
         })
       }
 

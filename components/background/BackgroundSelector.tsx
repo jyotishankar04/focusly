@@ -5,12 +5,14 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Heart,
   Image as ImageIcon,
   RefreshCw,
   RotateCcw,
   Search,
   Shuffle,
   SlidersHorizontal,
+  Upload,
   X,
 } from "lucide-react"
 import { BackgroundThumbnail } from "@/components/background/BackgroundThumbnail"
@@ -35,6 +37,11 @@ import {
   type BackgroundId,
   type BackgroundMediaFilter,
 } from "@/lib/backgrounds"
+import {
+  deleteCustomBackground,
+  saveCustomBackground,
+  useCustomBackgrounds,
+} from "@/lib/custom-backgrounds"
 import {
   BACKGROUND_FILTER_PRESETS,
   DEFAULT_BACKGROUND_FILTER,
@@ -211,9 +218,11 @@ interface BackgroundSelectorProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   backgroundId: BackgroundId | null
+  favoriteBackgroundIds?: string[]
   backgroundRotation?: BackgroundRotationSettings
   backgroundFilter: BackgroundFilterSettings
   onSelectBackground: (backgroundId: BackgroundId | null) => void
+  onToggleFavorite?: (backgroundId: string) => void
   onChangeRotation?: (next: BackgroundRotationSettings) => void
   onChangeFilter: (next: BackgroundFilterSettings) => void
 }
@@ -224,9 +233,11 @@ export function BackgroundSelector({
   open,
   onOpenChange,
   backgroundId,
+  favoriteBackgroundIds = [],
   backgroundRotation = DEFAULT_BACKGROUND_ROTATION,
   backgroundFilter,
   onSelectBackground,
+  onToggleFavorite,
   onChangeRotation,
   onChangeFilter,
 }: BackgroundSelectorProps) {
@@ -235,20 +246,42 @@ export function BackgroundSelector({
   )
   const [mediaFilter, setMediaFilter] =
     React.useState<BackgroundMediaFilter>("all")
+  const [favoritesOnly, setFavoritesOnly] = React.useState(false)
   const [query, setQuery] = React.useState("")
   const [visibleCount, setVisibleCount] = React.useState(BATCH_SIZE)
   const [panelView, setPanelView] = React.useState<
     "browse" | "mode" | "filters"
   >("browse")
   const loadMoreRef = React.useRef<HTMLDivElement>(null)
+  const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const customBackgrounds = useCustomBackgrounds()
 
-  const activeBg = backgroundId ? getBackgroundById(backgroundId) : null
+  const allBackgrounds = React.useMemo(
+    () => [...customBackgrounds, ...backgrounds],
+    [customBackgrounds]
+  )
+
+  const favoriteSet = React.useMemo(
+    () => new Set(favoriteBackgroundIds),
+    [favoriteBackgroundIds]
+  )
+
+  const activeBg = React.useMemo(() => {
+    if (!backgroundId) return null
+    if (backgroundId.startsWith("custom_")) {
+      return customBackgrounds.find((c) => c.id === backgroundId) ?? null
+    }
+    return getBackgroundById(backgroundId)
+  }, [backgroundId, customBackgrounds])
   const hasActiveFilter = hasActiveBackgroundFilter(backgroundFilter)
 
   const mediaPool = React.useMemo(() => {
-    if (mediaFilter === "all") return backgrounds
-    return backgrounds.filter((bg) => bg.type === mediaFilter)
-  }, [mediaFilter])
+    return allBackgrounds.filter((bg) => {
+      if (favoritesOnly && !favoriteSet.has(bg.id)) return false
+      if (mediaFilter !== "all" && bg.type !== mediaFilter) return false
+      return true
+    })
+  }, [allBackgrounds, favoriteSet, favoritesOnly, mediaFilter])
 
   const categoryCounts = React.useMemo(() => {
     const counts: Record<"all" | BackgroundCategory, number> = {
@@ -278,6 +311,73 @@ export function BackgroundSelector({
   const visibleItems = React.useMemo(
     () => filtered.slice(0, visibleCount),
     [filtered, visibleCount]
+  )
+
+  const autoSourceCounts = React.useMemo(
+    () => ({
+      combined: allBackgrounds.length,
+      images: allBackgrounds.filter((b) => b.type === "image").length,
+      videos: allBackgrounds.filter((b) => b.type === "video").length,
+      favorites: allBackgrounds.filter((b) => favoriteSet.has(b.id)).length,
+    }),
+    [allBackgrounds, favoriteSet]
+  )
+
+  const autoCategoryCounts = React.useMemo(() => {
+    const sourcePool = getBackgroundPool(
+      backgroundRotation.source,
+      "all",
+      favoriteBackgroundIds,
+      customBackgrounds
+    )
+    const counts: Record<"all" | BackgroundCategory, number> = {
+      all: sourcePool.length,
+      lofi: 0,
+      cozy: 0,
+      nature: 0,
+      night: 0,
+      minimal: 0,
+      gaming: 0,
+    }
+    for (const bg of sourcePool) {
+      counts[bg.category] += 1
+    }
+    return counts
+  }, [backgroundRotation.source, customBackgrounds, favoriteBackgroundIds])
+
+  const applyPoolIfNeeded = React.useCallback(
+    (
+      nextRotation: BackgroundRotationSettings,
+      forceSwitch: boolean = false
+    ) => {
+      const pool = getBackgroundPool(
+        nextRotation.source,
+        nextRotation.category,
+        favoriteBackgroundIds,
+        customBackgrounds
+      )
+      if (pool.length === 0) return
+      const alreadyInPool =
+        backgroundId !== null && pool.some((b) => b.id === backgroundId)
+      if (!forceSwitch && alreadyInPool) return
+
+      if (nextRotation.order === "sequential") {
+        const idx = pool.findIndex((b) => b.id === backgroundId)
+        const next = pool[(idx + 1) % pool.length]
+        if (next) onSelectBackground(next.id)
+      } else {
+        const candidates = pool.filter((b) => b.id !== backgroundId)
+        const pickFrom = candidates.length > 0 ? candidates : pool
+        const random = pickFrom[Math.floor(Math.random() * pickFrom.length)]
+        if (random) onSelectBackground(random.id)
+      }
+    },
+    [
+      backgroundId,
+      customBackgrounds,
+      favoriteBackgroundIds,
+      onSelectBackground,
+    ]
   )
 
   React.useEffect(() => {
@@ -420,6 +520,30 @@ export function BackgroundSelector({
             </div>
 
             <div className="flex items-center gap-1">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,video/mp4,video/webm"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ""
+                  if (!file) return
+                  const saved = await saveCustomBackground(file)
+                  onSelectBackground(saved.id as BackgroundId)
+                }}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="Upload custom background"
+                className="gap-1 text-xs text-muted-foreground"
+              >
+                <Upload className="size-3" />
+                <span>Upload</span>
+              </Button>
               <Button
                 type="button"
                 variant="ghost"
@@ -453,15 +577,13 @@ export function BackgroundSelector({
                   value={backgroundRotation.mode}
                   onValueChange={(val) => {
                     if (val === "normal" || val === "auto") {
-                      onChangeRotation({ ...backgroundRotation, mode: val })
-                      if (val === "auto" && !backgroundId) {
-                        const pool = getBackgroundPool(
-                          backgroundRotation.source,
-                          backgroundRotation.category
-                        )
-                        const pick =
-                          pool[Math.floor(Math.random() * pool.length)]
-                        if (pick) onSelectBackground(pick.id)
+                      const nextRotation = {
+                        ...backgroundRotation,
+                        mode: val,
+                      } as const
+                      onChangeRotation(nextRotation)
+                      if (val === "auto") {
+                        applyPoolIfNeeded(nextRotation, !backgroundId)
                       }
                     }
                   }}
@@ -479,34 +601,52 @@ export function BackgroundSelector({
                     <Label className="text-xs text-muted-foreground">
                       Rotation Pool (Separate or Combined)
                     </Label>
-                    <div className="grid grid-cols-3 gap-1.5">
+                    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                       {(
                         [
-                          { id: "combined", label: "Combined (All)" },
-                          { id: "images", label: "Photos Only" },
-                          { id: "videos", label: "Live Only" },
+                          { id: "combined", label: "Combined" },
+                          { id: "images", label: "Photos" },
+                          { id: "videos", label: "Live" },
+                          { id: "favorites", label: "Favorites" },
                         ] as const
-                      ).map((opt) => (
-                        <Button
-                          key={opt.id}
-                          type="button"
-                          variant={
-                            backgroundRotation.source === opt.id
-                              ? "secondary"
-                              : "outline"
-                          }
-                          size="xs"
-                          onClick={() =>
-                            onChangeRotation({
-                              ...backgroundRotation,
-                              source: opt.id,
-                            })
-                          }
-                          className="rounded-full text-xs"
-                        >
-                          {opt.label}
-                        </Button>
-                      ))}
+                      ).map((opt) => {
+                        const count = autoSourceCounts[opt.id]
+                        const active = backgroundRotation.source === opt.id
+                        return (
+                          <Button
+                            key={opt.id}
+                            type="button"
+                            variant={active ? "secondary" : "outline"}
+                            size="xs"
+                            disabled={count === 0 && !active}
+                            onClick={() => {
+                              const nextSourcePool = getBackgroundPool(
+                                opt.id,
+                                backgroundRotation.category,
+                                favoriteBackgroundIds,
+                                customBackgrounds
+                              )
+                              const nextCategory =
+                                nextSourcePool.length > 0
+                                  ? backgroundRotation.category
+                                  : "all"
+                              const nextRotation: BackgroundRotationSettings = {
+                                ...backgroundRotation,
+                                source: opt.id,
+                                category: nextCategory,
+                              }
+                              onChangeRotation(nextRotation)
+                              applyPoolIfNeeded(nextRotation)
+                            }}
+                            className="rounded-full text-xs"
+                          >
+                            <span>{opt.label}</span>
+                            <span className="ml-1 font-mono text-[10px] opacity-60 tabular-nums">
+                              {count}
+                            </span>
+                          </Button>
+                        )
+                      })}
                     </div>
                   </div>
 
@@ -515,27 +655,33 @@ export function BackgroundSelector({
                       Category Filter
                     </Label>
                     <div className="flex flex-wrap gap-1">
-                      {BACKGROUND_CATEGORIES.map((cat) => (
-                        <Button
-                          key={cat.id}
-                          type="button"
-                          variant={
-                            backgroundRotation.category === cat.id
-                              ? "secondary"
-                              : "outline"
-                          }
-                          size="xs"
-                          onClick={() =>
-                            onChangeRotation({
-                              ...backgroundRotation,
-                              category: cat.id,
-                            })
-                          }
-                          className="rounded-full text-[11px]"
-                        >
-                          {cat.label}
-                        </Button>
-                      ))}
+                      {BACKGROUND_CATEGORIES.map((cat) => {
+                        const count = autoCategoryCounts[cat.id]
+                        const active = backgroundRotation.category === cat.id
+                        return (
+                          <Button
+                            key={cat.id}
+                            type="button"
+                            variant={active ? "secondary" : "outline"}
+                            size="xs"
+                            disabled={count === 0 && !active}
+                            onClick={() => {
+                              const nextRotation: BackgroundRotationSettings = {
+                                ...backgroundRotation,
+                                category: cat.id,
+                              }
+                              onChangeRotation(nextRotation)
+                              applyPoolIfNeeded(nextRotation)
+                            }}
+                            className="rounded-full text-[11px]"
+                          >
+                            <span>{cat.label}</span>
+                            <span className="ml-1 font-mono text-[10px] opacity-60 tabular-nums">
+                              {count}
+                            </span>
+                          </Button>
+                        )
+                      })}
                     </div>
                   </div>
 
@@ -641,32 +787,7 @@ export function BackgroundSelector({
                       type="button"
                       variant="ghost"
                       size="xs"
-                      onClick={() => {
-                        const pool = getBackgroundPool(
-                          backgroundRotation.source,
-                          backgroundRotation.category
-                        )
-                        const activePool = pool.length > 0 ? pool : backgrounds
-                        if (backgroundRotation.order === "sequential") {
-                          const idx = activePool.findIndex(
-                            (b) => b.id === backgroundId
-                          )
-                          const next =
-                            activePool[(idx + 1) % activePool.length]
-                          if (next) onSelectBackground(next.id)
-                        } else {
-                          const candidates = activePool.filter(
-                            (b) => b.id !== backgroundId
-                          )
-                          const pickFrom =
-                            candidates.length > 0 ? candidates : activePool
-                          const random =
-                            pickFrom[
-                              Math.floor(Math.random() * pickFrom.length)
-                            ]
-                          if (random) onSelectBackground(random.id)
-                        }
-                      }}
+                      onClick={() => applyPoolIfNeeded(backgroundRotation, true)}
                       className="gap-1 text-xs"
                     >
                       <RefreshCw className="size-3" />
@@ -820,9 +941,37 @@ export function BackgroundSelector({
                       }}
                       className="h-7 rounded-full px-2.5 text-[11px]"
                     >
-                      {opt.label} ({BACKGROUND_MEDIA_COUNTS[opt.id]})
+                      {opt.label} (
+                      {opt.id === "all"
+                        ? BACKGROUND_MEDIA_COUNTS.all + customBackgrounds.length
+                        : opt.id === "image"
+                          ? BACKGROUND_MEDIA_COUNTS.image +
+                            customBackgrounds.filter((c) => c.type === "image")
+                              .length
+                          : BACKGROUND_MEDIA_COUNTS.video +
+                            customBackgrounds.filter((c) => c.type === "video")
+                              .length}
+                      )
                     </Button>
                   ))}
+                  <Button
+                    type="button"
+                    variant={favoritesOnly ? "secondary" : "ghost"}
+                    size="xs"
+                    onClick={() => {
+                      setFavoritesOnly((v) => !v)
+                      setVisibleCount(BATCH_SIZE)
+                    }}
+                    aria-label="Filter favorites"
+                    className="h-7 gap-1 rounded-full px-2 text-[11px]"
+                  >
+                    <Heart
+                      className={
+                        favoritesOnly ? "size-3 fill-rose-400 text-rose-400" : "size-3"
+                      }
+                    />
+                    <span>{favoriteBackgroundIds.length}</span>
+                  </Button>
                 </div>
               </div>
 
@@ -878,7 +1027,16 @@ export function BackgroundSelector({
                           key={bg.id}
                           background={bg}
                           selected={backgroundId === bg.id}
+                          isFavorite={favoriteSet.has(bg.id)}
+                          isCustom={"isCustom" in bg}
                           onSelect={onSelectBackground}
+                          onToggleFavorite={onToggleFavorite}
+                          onDeleteCustom={async (id) => {
+                            await deleteCustomBackground(id)
+                            if (backgroundId === id) {
+                              onSelectBackground(null)
+                            }
+                          }}
                         />
                       ))}
                     </div>

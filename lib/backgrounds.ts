@@ -96,7 +96,6 @@ export type BackgroundId =
   | "cat-sunlight-garden-live"
   | "cod-ghosts-live"
   | "cod-ghost-smoke-live"
-  | "dark-abstract-waves-live"
   | "ferrari-f1-live"
   | "flower-bookstore-live"
   | "furry-lofi-study-break-live"
@@ -292,7 +291,6 @@ export const backgrounds: BackgroundConfig[] = [
   liveBg("cat-sunlight-garden-live", "Cat Sunlight Garden", "cozy", "medium"),
   liveBg("cod-ghosts-live", "Ghosts Tactical Live", "gaming", "dark"),
   liveBg("cod-ghost-smoke-live", "Ghost Smoke Live", "gaming", "dark"),
-  liveBg("dark-abstract-waves-live", "Dark Abstract Waves", "minimal", "dark"),
   liveBg("ferrari-f1-live", "Ferrari F1 Live", "gaming", "dark"),
   liveBg("flower-bookstore-live", "Flower Bookstore Live", "cozy", "medium"),
   liveBg("furry-lofi-study-break-live", "Lo-Fi Study Break", "lofi", "dark"),
@@ -322,12 +320,20 @@ export const BACKGROUND_MEDIA_COUNTS: Record<BackgroundMediaFilter, number> = {
 }
 
 export function getBackgroundPool(
-  source: "combined" | "images" | "videos" = "combined",
-  category: "all" | BackgroundCategory = "all"
+  source: "combined" | "images" | "videos" | "favorites" = "combined",
+  category: "all" | BackgroundCategory = "all",
+  favoriteIds: string[] = [],
+  extraBackgrounds: BackgroundConfig[] = []
 ): BackgroundConfig[] {
-  return backgrounds.filter((item) => {
+  const favSet = source === "favorites" ? new Set(favoriteIds) : null
+  const combined =
+    extraBackgrounds.length > 0
+      ? [...extraBackgrounds, ...backgrounds]
+      : backgrounds
+  return combined.filter((item) => {
     if (source === "images" && item.type !== "image") return false
     if (source === "videos" && item.type !== "video") return false
+    if (favSet && !favSet.has(item.id)) return false
     if (category !== "all" && item.category !== category) return false
     return true
   })

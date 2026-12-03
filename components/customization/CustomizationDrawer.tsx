@@ -12,7 +12,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Sparkles } from "lucide-react"
 import { AppearanceSettings } from "@/components/customization/AppearanceSettings"
+import { FOCUS_PROFILES, type FocusProfile } from "@/lib/focus-profiles"
 import { SoundSettings } from "@/components/customization/SoundSettings"
 import { TimerSettings } from "@/components/customization/TimerSettings"
 import type {
@@ -38,6 +40,7 @@ interface CustomizationDrawerProps {
   onUpdatePomodoroSettings: (next: PomodoroSettings) => void
   onResetPomodoroDefaults: () => void
   onUpdateSoundSettings: (next: SoundSettingsType) => void
+  onApplyProfile?: (profile: FocusProfile) => void
 }
 
 function useIsMobile() {
@@ -70,6 +73,7 @@ export function CustomizationDrawer({
   onUpdatePomodoroSettings,
   onResetPomodoroDefaults,
   onUpdateSoundSettings,
+  onApplyProfile,
 }: CustomizationDrawerProps) {
   const isMobile = useIsMobile()
 
@@ -103,7 +107,33 @@ export function CustomizationDrawer({
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="appearance" className="mt-0">
+          <TabsContent value="appearance" className="mt-0 flex flex-col gap-6">
+            {onApplyProfile && (
+              <section className="flex flex-col gap-2.5">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="size-4 text-primary" />
+                  <h3 className="text-sm font-semibold">Focus Profiles</h3>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {FOCUS_PROFILES.map((profile) => (
+                    <button
+                      key={profile.id}
+                      type="button"
+                      onClick={() => onApplyProfile(profile)}
+                      className="flex flex-col items-start gap-0.5 rounded-xl border border-border/60 bg-background/40 px-3 py-2 text-left transition hover:border-primary/50 hover:bg-background/70"
+                    >
+                      <span className="text-xs font-semibold">
+                        {profile.name}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {profile.description}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
             <AppearanceSettings
               pattern={pattern}
               fontId={fontId}

@@ -21,6 +21,7 @@ export interface RecordSessionInput {
   startedAt: string
   endedAt: string
   dateKey?: string
+  task?: string
 }
 
 function cloneData(data: AnalyticsData): AnalyticsData {
@@ -115,6 +116,7 @@ export const analytics = {
         mode: input.mode,
         durationSeconds: secs,
         completed: true,
+        ...(input.task ? { task: input.task } : {}),
       }
       next.sessions.unshift(record)
 
@@ -168,6 +170,7 @@ export const analytics = {
           mode: input.mode,
           durationSeconds: secs,
           completed: false,
+          ...(input.task ? { task: input.task } : {}),
         }
         next.sessions.unshift(record)
       }

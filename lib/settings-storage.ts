@@ -29,7 +29,11 @@ export const SETTINGS_EVENT = "focusly:settings-updated"
 
 export type BackgroundChangeMode = "normal" | "auto"
 export type BackgroundRotationOrder = "sequential" | "shuffle"
-export type BackgroundRotationSource = "combined" | "images" | "videos"
+export type BackgroundRotationSource =
+  | "combined"
+  | "images"
+  | "videos"
+  | "favorites"
 
 export interface BackgroundRotationSettings {
   mode: BackgroundChangeMode
@@ -58,6 +62,7 @@ export interface FocuslySettings {
   mode: TimerMode
   pattern: TimerPatternId
   backgroundId: BackgroundId | null
+  favoriteBackgroundIds: string[]
   backgroundRotation: BackgroundRotationSettings
   backgroundFilter: BackgroundFilterSettings
   sceneId: SceneId
@@ -68,6 +73,8 @@ export interface FocuslySettings {
   reducedMotion: boolean
   rememberTimerState: boolean
   notificationsEnabled: boolean
+  dailyGoalMinutes: number
+  currentTask: string
   countdownDuration: CountdownDuration
   pomodoro: PomodoroSettings
   sound: SoundSettings
@@ -190,6 +197,7 @@ export const DEFAULT_SETTINGS: FocuslySettings = {
   mode: "pomodoro",
   pattern: "ring",
   backgroundId: DEFAULT_BACKGROUND_ID,
+  favoriteBackgroundIds: [],
   backgroundRotation: DEFAULT_BACKGROUND_ROTATION,
   backgroundFilter: DEFAULT_BACKGROUND_FILTER,
   sceneId: "sunset-mountain",
@@ -200,6 +208,8 @@ export const DEFAULT_SETTINGS: FocuslySettings = {
   reducedMotion: false,
   rememberTimerState: true,
   notificationsEnabled: false,
+  dailyGoalMinutes: 240,
+  currentTask: "",
   countdownDuration: { hours: 2, minutes: 0, seconds: 0 },
   pomodoro: {
     focusMinutes: 25,
@@ -278,9 +288,29 @@ export function sanitizeSettings(
   const backgroundId =
     raw.backgroundId === null
       ? null
-      : raw.backgroundId !== undefined
-        ? getBackgroundById(raw.backgroundId).id
-        : DEFAULT_SETTINGS.backgroundId
+      : typeof raw.backgroundId === "string" &&
+          raw.backgroundId.startsWith("custom_")
+        ? (raw.backgroundId as BackgroundId)
+        : raw.backgroundId !== undefined
+          ? getBackgroundById(raw.backgroundId).id
+          : DEFAULT_SETTINGS.backgroundId
+
+  const favoriteBackgroundIds = Array.isArray(raw.favoriteBackgroundIds)
+    ? raw.favoriteBackgroundIds.filter(
+        (id): id is string => typeof id === "string" && id.length > 0
+      )
+    : DEFAULT_SETTINGS.favoriteBackgroundIds
+
+  const dailyGoalMinutes =
+    typeof raw.dailyGoalMinutes === "number" &&
+    !Number.isNaN(raw.dailyGoalMinutes)
+      ? Math.min(720, Math.max(15, Math.round(raw.dailyGoalMinutes)))
+      : DEFAULT_SETTINGS.dailyGoalMinutes
+
+  const currentTask =
+    typeof raw.currentTask === "string"
+      ? raw.currentTask.slice(0, 80)
+      : DEFAULT_SETTINGS.currentTask
 
   const fontScale =
     typeof raw.fontScale === "number" && !Number.isNaN(raw.fontScale)
@@ -434,7 +464,8 @@ export function sanitizeSettings(
     source:
       rawRotation?.source === "combined" ||
       rawRotation?.source === "images" ||
-      rawRotation?.source === "videos"
+      rawRotation?.source === "videos" ||
+      rawRotation?.source === "favorites"
         ? rawRotation.source
         : DEFAULT_BACKGROUND_ROTATION.source,
     category:
@@ -448,6 +479,7 @@ export function sanitizeSettings(
     mode,
     pattern,
     backgroundId,
+    favoriteBackgroundIds,
     backgroundRotation,
     backgroundFilter,
     sceneId: raw.sceneId ?? DEFAULT_SETTINGS.sceneId,
@@ -461,6 +493,8 @@ export function sanitizeSettings(
         ? raw.rememberTimerState
         : DEFAULT_SETTINGS.rememberTimerState,
     notificationsEnabled: Boolean(raw.notificationsEnabled ?? false),
+    dailyGoalMinutes,
+    currentTask,
     countdownDuration,
     pomodoro: pomo,
     sound,

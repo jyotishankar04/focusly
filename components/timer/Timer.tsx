@@ -6,12 +6,15 @@ import * as React from "react"
 import {
   BarChart3,
   CheckCircle2,
+  Command as CommandIcon,
   HelpCircle,
   Keyboard,
   Maximize2,
   Minimize2,
+  Pencil,
   Settings,
   Type,
+  X,
 } from "lucide-react"
 import { AmbientSound } from "@/components/ambient/AmbientSound"
 import { BackgroundSelector } from "@/components/background/BackgroundSelector"
@@ -34,6 +37,12 @@ const KeyboardShortcutsDialog = dynamic(
     import("@/components/timer/KeyboardShortcutsDialog").then(
       (m) => m.KeyboardShortcutsDialog
     ),
+  { ssr: false }
+)
+
+const CommandPalette = dynamic(
+  () =>
+    import("@/components/timer/CommandPalette").then((m) => m.CommandPalette),
   { ssr: false }
 )
 import { Button } from "@/components/ui/button"
@@ -72,6 +81,8 @@ import {
 } from "@/lib/fonts"
 import { sendTimerNotification } from "@/lib/notifications"
 import { backgrounds, getBackgroundPool } from "@/lib/backgrounds"
+import { useCustomBackgrounds } from "@/lib/custom-backgrounds"
+import type { FocusProfile } from "@/lib/focus-profiles"
 import { DEFAULT_SETTINGS } from "@/lib/settings-storage"
 import { playCompletionSound } from "@/lib/sounds"
 import { durationToMs, msToTimeParts } from "@/lib/timer-engine"
@@ -86,8 +97,10 @@ export function Timer() {
     theme: themeId,
     sceneId,
     backgroundId,
+    favoriteBackgroundIds,
     backgroundRotation,
     backgroundFilter,
+    currentTask,
     fontId,
     fontScale,
     fullscreenFontScale,
@@ -102,6 +115,9 @@ export function Timer() {
   const [drawerOpen, setDrawerOpen] = React.useState(false)
   const [scenePopoverOpen, setScenePopoverOpen] = React.useState(false)
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false)
+  const [commandOpen, setCommandOpen] = React.useState(false)
+  const [editingTask, setEditingTask] = React.useState(false)
+  const [taskDraft, setTaskDraft] = React.useState(currentTask)
   const [fullscreenFontOpen, setFullscreenFontOpen] = React.useState(false)
   const [completionPrompt, setCompletionPrompt] = React.useState<{
     title: string
@@ -112,6 +128,8 @@ export function Timer() {
     onSkip?: () => void
   } | null>(null)
   const [announcement, setAnnouncement] = React.useState("")
+
+  const customBackgrounds = useCustomBackgrounds()
 
   const soundRef = React.useRef(soundSettings)
   React.useEffect(() => {
@@ -128,7 +146,9 @@ export function Timer() {
 
     const filteredPool = getBackgroundPool(
       backgroundRotation.source,
-      backgroundRotation.category
+      backgroundRotation.category,
+      favoriteBackgroundIds,
+      customBackgrounds
     )
     const activePool = filteredPool.length > 0 ? filteredPool : backgrounds
     const intervalMs = Math.max(10, backgroundRotation.intervalSeconds) * 1000
@@ -156,6 +176,8 @@ export function Timer() {
     backgroundRotation.order,
     backgroundRotation.source,
     backgroundRotation.category,
+    customBackgrounds,
+    favoriteBackgroundIds,
     updateSettings,
   ])
 
@@ -275,7 +297,12 @@ export function Timer() {
 
   const { isFullscreen, controlsVisible, toggleFullscreen, exitFullscreen } =
     useFullscreen(
-      shortcutsOpen || drawerOpen || scenePopoverOpen || fullscreenFontOpen
+      shortcutsOpen ||
+        drawerOpen ||
+        scenePopoverOpen ||
+        fullscreenFontOpen ||
+        commandOpen ||
+        editingTask
     )
 
   const handleTogglePlayPause = React.useCallback(() => {
@@ -285,7 +312,11 @@ export function Timer() {
       } else if (pomodoro.status === "paused") {
         resumeTracking()
       } else {
-        beginTracking(pomodoro.phase === "focus" ? "focus" : "break", "pomodoro")
+        beginTracking(
+          pomodoro.phase === "focus" ? "focus" : "break",
+          "pomodoro",
+          currentTask
+        )
       }
       pomodoro.toggle()
     } else if (mode === "countdown") {
@@ -294,7 +325,7 @@ export function Timer() {
       } else if (countdown.status === "paused") {
         resumeTracking()
       } else {
-        beginTracking("focus", "countdown")
+        beginTracking("focus", "countdown", currentTask)
       }
       countdown.toggle()
     } else {
@@ -303,19 +334,47 @@ export function Timer() {
       } else if (stopwatch.status === "paused") {
         resumeTracking()
       } else {
-        beginTracking("focus", "stopwatch")
+        beginTracking("focus", "stopwatch", currentTask)
       }
       stopwatch.toggle()
     }
   }, [
     beginTracking,
     countdown,
+    currentTask,
     mode,
     pauseTracking,
     pomodoro,
     resumeTracking,
     stopwatch,
   ])
+
+  const handleToggleFavorite = React.useCallback(
+    (id: string) => {
+      const exists = favoriteBackgroundIds.includes(id)
+      updateSettings({
+        favoriteBackgroundIds: exists
+          ? favoriteBackgroundIds.filter((item) => item !== id)
+          : [id, ...favoriteBackgroundIds],
+      })
+    },
+    [favoriteBackgroundIds, updateSettings]
+  )
+
+  const handleApplyProfile = React.useCallback(
+    (profile: FocusProfile) => {
+      updateSettings({
+        mode: profile.mode,
+        backgroundId: profile.backgroundId,
+        backgroundFilter: profile.backgroundFilter,
+        sound: {
+          ...soundSettings,
+          ambientSound: profile.ambientSound,
+        },
+      })
+    },
+    [soundSettings, updateSettings]
+  )
 
   const handleReset = React.useCallback(() => {
     if (mode === "pomodoro") {
@@ -587,6 +646,24 @@ export function Timer() {
             <TooltipTrigger
               render={
                 <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setCommandOpen(true)}
+                  aria-label="Open command palette"
+                  className="hidden size-11 rounded-full opacity-80 hover:opacity-100 sm:inline-flex"
+                  style={{ color: "var(--timer-fg)" }}
+                />
+              }
+            >
+              <CommandIcon />
+            </TooltipTrigger>
+            <TooltipContent>Command Palette (⌘K)</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
                   variant="ghost"
                   size="icon"
                   aria-label="Analytics"
@@ -719,6 +796,68 @@ export function Timer() {
             onReset={handleReset}
           />
         )}
+
+        {/* Session Intention Pill */}
+        {!isFullscreen && (
+          <div className="mt-5 flex items-center justify-center">
+            {editingTask ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  updateSettings({ currentTask: taskDraft.trim() })
+                  setEditingTask(false)
+                }}
+                className="flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3 py-1 backdrop-blur-xl"
+              >
+                <input
+                  autoFocus
+                  value={taskDraft}
+                  maxLength={80}
+                  onChange={(e) => setTaskDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setTaskDraft(currentTask)
+                      setEditingTask(false)
+                    }
+                  }}
+                  onBlur={() => {
+                    updateSettings({ currentTask: taskDraft.trim() })
+                    setEditingTask(false)
+                  }}
+                  placeholder="What are you focusing on?"
+                  aria-label="Session intention"
+                  className="w-52 bg-transparent text-xs text-white placeholder:text-white/50 focus:outline-none sm:w-64"
+                />
+              </form>
+            ) : (
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-black/35 px-3 py-1 text-xs text-white/80 backdrop-blur-md transition hover:bg-black/50">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTaskDraft(currentTask)
+                    setEditingTask(true)
+                  }}
+                  className="inline-flex items-center gap-1.5"
+                >
+                  <Pencil className="size-3 opacity-65" />
+                  <span>
+                    {currentTask ? currentTask : "Set focus intention..."}
+                  </span>
+                </button>
+                {currentTask && (
+                  <button
+                    type="button"
+                    aria-label="Clear focus intention"
+                    onClick={() => updateSettings({ currentTask: "" })}
+                    className="ml-0.5 rounded-full p-0.5 text-white/55 hover:text-white"
+                  >
+                    <X className="size-3" />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </main>
 
       {/* Bottom Ambient Bar (Normal Mode) */}
@@ -733,9 +872,11 @@ export function Timer() {
             open={scenePopoverOpen}
             onOpenChange={setScenePopoverOpen}
             backgroundId={backgroundId}
+            favoriteBackgroundIds={favoriteBackgroundIds}
             backgroundRotation={backgroundRotation}
             backgroundFilter={backgroundFilter}
             onSelectBackground={(next) => updateSettings({ backgroundId: next })}
+            onToggleFavorite={handleToggleFavorite}
             onChangeRotation={(next) =>
               updateSettings({ backgroundRotation: next })
             }
@@ -747,6 +888,36 @@ export function Timer() {
       <KeyboardShortcutsDialog
         open={shortcutsOpen}
         onOpenChange={setShortcutsOpen}
+      />
+
+      <CommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        isRunning={isMeterRunning}
+        isFullscreen={isFullscreen}
+        onTogglePlayPause={handleTogglePlayPause}
+        onReset={handleReset}
+        onToggleFullscreen={toggleFullscreen}
+        onSelectMode={handleSelectMode}
+        onShuffleBackground={() => {
+          const pool = getBackgroundPool(
+            backgroundRotation.source,
+            backgroundRotation.category,
+            favoriteBackgroundIds,
+            customBackgrounds
+          )
+          const activePool = pool.length > 0 ? pool : backgrounds
+          const candidates = activePool.filter((b) => b.id !== backgroundId)
+          const pickFrom = candidates.length > 0 ? candidates : activePool
+          const random = pickFrom[Math.floor(Math.random() * pickFrom.length)]
+          if (random) updateSettings({ backgroundId: random.id })
+        }}
+        onOpenBackgrounds={() => setScenePopoverOpen(true)}
+        onOpenCustomize={() => setDrawerOpen(true)}
+        onApplyProfile={handleApplyProfile}
+        onApplyFilterPreset={(filter) =>
+          updateSettings({ backgroundFilter: filter })
+        }
       />
 
       {/* Session Completion Experience */}
@@ -814,6 +985,7 @@ export function Timer() {
           updateSettings({ pomodoro: DEFAULT_SETTINGS.pomodoro })
         }
         onUpdateSoundSettings={(next) => updateSettings({ sound: next })}
+        onApplyProfile={handleApplyProfile}
       />
     </ThemeProvider>
   )

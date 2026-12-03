@@ -12,6 +12,7 @@
     "@base-ui/react": "^1.9.0",
     "@phosphor-icons/react": "^2.1.10",
     "class-variance-authority": "^0.7.1",
+    "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "framer-motion": "^14.14.0",
     "lucide-react": "^1.86.0",

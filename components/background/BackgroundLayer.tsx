@@ -7,6 +7,7 @@ import {
   type BackgroundId,
   type OverlayStrength,
 } from "@/lib/backgrounds"
+import { useCustomBackgrounds } from "@/lib/custom-backgrounds"
 import {
   DEFAULT_BACKGROUND_FILTER,
   type BackgroundFilterSettings,
@@ -72,7 +73,16 @@ export const BackgroundLayer = React.memo(function BackgroundLayer({
   fallbackColor,
   isFullscreen = false,
 }: BackgroundLayerProps) {
-  const targetBg = backgroundId ? getBackgroundById(backgroundId) : null
+  const customBackgrounds = useCustomBackgrounds()
+  const targetBg = React.useMemo(() => {
+    if (!backgroundId) return null
+    if (backgroundId.startsWith("custom_")) {
+      return (
+        customBackgrounds.find((item) => item.id === backgroundId) ?? null
+      )
+    }
+    return getBackgroundById(backgroundId)
+  }, [backgroundId, customBackgrounds])
   const [activeBg, setActiveBg] = React.useState<BackgroundConfig | null>(
     targetBg
   )
@@ -186,7 +196,7 @@ export const BackgroundLayer = React.memo(function BackgroundLayer({
           <video
             key={displayActive.id}
             src={displayActive.src}
-            poster={displayActive.thumbSrc}
+            poster={displayActive.thumbSrc || undefined}
             autoPlay
             loop
             muted
@@ -223,7 +233,7 @@ export const BackgroundLayer = React.memo(function BackgroundLayer({
           <video
             key={`incoming-${displayIncoming.id}`}
             src={displayIncoming.src}
-            poster={displayIncoming.thumbSrc}
+            poster={displayIncoming.thumbSrc || undefined}
             autoPlay
             loop
             muted

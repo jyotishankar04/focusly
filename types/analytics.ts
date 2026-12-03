@@ -26,6 +26,7 @@ export interface SessionRecord {
   mode: TimerMode
   durationSeconds: number
   completed: boolean
+  task?: string
 }
 
 export interface AnalyticsData {
