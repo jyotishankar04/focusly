@@ -1,4 +1,4 @@
-const STATIC_CACHE = "focusly-static-v1"
+const STATIC_CACHE = "focusly-static-v2"
 const MEDIA_CACHE = "focusly-media-v1"
 const ACTIVE_CACHES = new Set([STATIC_CACHE, MEDIA_CACHE])
 
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   "/analytics",
   "/analytics/history",
   "/settings",
+  "/about",
   "/offline",
   "/manifest.webmanifest",
   "/icon.svg",

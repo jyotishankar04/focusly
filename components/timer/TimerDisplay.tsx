@@ -1,6 +1,7 @@
 "use client"
 
 import { Coffee, Clock, Flame, Timer as TimerIcon } from "lucide-react"
+import { AnimatedNumber } from "@/components/ui/animated-number"
 import {
   BoxTimer,
   DumbbellTimer,
@@ -168,7 +169,7 @@ export function TimerDisplay({
                   : "calc(clamp(3.25rem, 9vw, 5.25rem) * var(--timer-font-scale, 1))",
             }}
           >
-            {formattedTime}
+            <AnimatedNumber value={formattedTime} />
           </time>
 
           {sessionLabel && (

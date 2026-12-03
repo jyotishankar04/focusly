@@ -43,8 +43,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ?? "https://focusly.app"
   ),
-  title: "Focusly — Focus Timer",
-  description: "A beautiful, distraction-free focus timer.",
+  title: "Focusly — Focus Timer by P99 Engineering",
+  description:
+    "A beautiful, distraction-free focus timer built by P99 Engineering (p99engineering.com).",
+  creator: "P99 Engineering",
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml" },
@@ -53,8 +55,9 @@ export const metadata: Metadata = {
     apple: "/icons/icon-192.png",
   },
   openGraph: {
-    title: "Focusly — Focus Timer",
-    description: "A beautiful, distraction-free focus timer.",
+    title: "Focusly — Focus Timer by P99 Engineering",
+    description:
+      "A beautiful, distraction-free focus timer built by P99 Engineering.",
     type: "website",
     images: [
       {
@@ -67,8 +70,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Focusly — Focus Timer",
-    description: "A beautiful, distraction-free focus timer.",
+    title: "Focusly — Focus Timer by P99 Engineering",
+    description:
+      "A beautiful, distraction-free focus timer built by P99 Engineering.",
     images: ["/og-image.png"],
   },
   appleWebApp: {

@@ -37,28 +37,36 @@ export function PwaManager() {
     window.addEventListener("online", handleOnline)
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register("/sw.js")
-        .then((reg) => {
-          if (reg.waiting) {
-            setWaitingWorker(reg.waiting)
-          }
-          reg.addEventListener("updatefound", () => {
-            const next = reg.installing
-            if (!next) return
-            next.addEventListener("statechange", () => {
-              if (
-                next.state === "installed" &&
-                navigator.serviceWorker.controller
-              ) {
-                setWaitingWorker(next)
-              }
+      if (process.env.NODE_ENV !== "production") {
+        // Avoid stale-chunk hydration mismatches during local development
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => {})
+      } else {
+        navigator.serviceWorker
+          .register("/sw.js")
+          .then((reg) => {
+            if (reg.waiting) {
+              setWaitingWorker(reg.waiting)
+            }
+            reg.addEventListener("updatefound", () => {
+              const next = reg.installing
+              if (!next) return
+              next.addEventListener("statechange", () => {
+                if (
+                  next.state === "installed" &&
+                  navigator.serviceWorker.controller
+                ) {
+                  setWaitingWorker(next)
+                }
+              })
             })
           })
-        })
-        .catch(() => {
-          // Service worker registration failed silently
-        })
+          .catch(() => {
+            // Service worker registration failed silently
+          })
+      }
     }
 
     return () => {

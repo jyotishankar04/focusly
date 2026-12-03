@@ -1,16 +1,18 @@
 "use client"
 
+import * as React from "react"
 import { Check } from "lucide-react"
+import { preloadBackground } from "@/components/background/BackgroundLayer"
 import type { BackgroundConfig } from "@/lib/backgrounds"
 import { cn } from "@/lib/utils"
 
 interface BackgroundThumbnailProps {
   background: BackgroundConfig
   selected: boolean
-  onSelect: () => void
+  onSelect: (id: BackgroundConfig["id"]) => void
 }
 
-export function BackgroundThumbnail({
+export const BackgroundThumbnail = React.memo(function BackgroundThumbnail({
   background,
   selected,
   onSelect,
@@ -20,7 +22,9 @@ export function BackgroundThumbnail({
       type="button"
       role="radio"
       aria-checked={selected}
-      onClick={onSelect}
+      onClick={() => onSelect(background.id)}
+      onMouseEnter={() => preloadBackground(background.src)}
+      onFocus={() => preloadBackground(background.src)}
       className={cn(
         "group relative aspect-video w-full overflow-hidden rounded-xl border text-left transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         selected
@@ -33,12 +37,13 @@ export function BackgroundThumbnail({
         src={background.thumbSrc}
         alt={background.name}
         loading="lazy"
+        decoding="async"
         className="size-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none"
         style={{ objectPosition: background.position }}
       />
 
       <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent"
         aria-hidden="true"
       />
 
@@ -53,4 +58,4 @@ export function BackgroundThumbnail({
       )}
     </button>
   )
-}
+})

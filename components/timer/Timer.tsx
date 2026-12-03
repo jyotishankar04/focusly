@@ -17,6 +17,7 @@ import { AmbientSound } from "@/components/ambient/AmbientSound"
 import { BackgroundSelector } from "@/components/background/BackgroundSelector"
 import { ThemeProvider } from "@/components/theme/ThemeProvider"
 import { CountdownTimer } from "@/components/timer/CountdownTimer"
+import { NotchModeNav } from "@/components/timer/NotchModeNav"
 import { PomodoroTimer } from "@/components/timer/PomodoroTimer"
 import { Stopwatch } from "@/components/timer/Stopwatch"
 
@@ -53,7 +54,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Slider } from "@/components/ui/slider"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   Tooltip,
   TooltipContent,
@@ -71,10 +71,11 @@ import {
   FULLSCREEN_FONT_SCALE_MIN,
 } from "@/lib/fonts"
 import { sendTimerNotification } from "@/lib/notifications"
+import { backgrounds } from "@/lib/backgrounds"
 import { DEFAULT_SETTINGS } from "@/lib/settings-storage"
 import { playCompletionSound } from "@/lib/sounds"
 import { THEMES } from "@/lib/themes"
-import { durationToMs } from "@/lib/timer-engine"
+import { durationToMs, msToTimeParts } from "@/lib/timer-engine"
 import { cn } from "@/lib/utils"
 import type { ThemeId } from "@/types/theme"
 import type { TimerMode } from "@/types/timer"
@@ -87,6 +88,8 @@ export function Timer() {
     theme: themeId,
     sceneId,
     backgroundId,
+    backgroundRotation,
+    backgroundFilter,
     fontId,
     fontScale,
     fullscreenFontScale,
@@ -116,6 +119,39 @@ export function Timer() {
   React.useEffect(() => {
     soundRef.current = soundSettings
   }, [soundSettings])
+
+  const backgroundIdRef = React.useRef(backgroundId)
+  React.useEffect(() => {
+    backgroundIdRef.current = backgroundId
+  }, [backgroundId])
+
+  React.useEffect(() => {
+    if (backgroundRotation.mode !== "auto") return
+
+    const intervalMs = Math.max(10, backgroundRotation.intervalSeconds) * 1000
+    const id = window.setInterval(() => {
+      const currentId = backgroundIdRef.current
+      if (backgroundRotation.order === "sequential") {
+        const currentIdx = backgrounds.findIndex((b) => b.id === currentId)
+        const nextIdx =
+          currentIdx === -1 ? 0 : (currentIdx + 1) % backgrounds.length
+        const next = backgrounds[nextIdx]
+        if (next) updateSettings({ backgroundId: next.id })
+      } else {
+        const candidates = backgrounds.filter((b) => b.id !== currentId)
+        const pool = candidates.length > 0 ? candidates : backgrounds
+        const random = pool[Math.floor(Math.random() * pool.length)]
+        if (random) updateSettings({ backgroundId: random.id })
+      }
+    }, intervalMs)
+
+    return () => window.clearInterval(id)
+  }, [
+    backgroundRotation.mode,
+    backgroundRotation.intervalSeconds,
+    backgroundRotation.order,
+    updateSettings,
+  ])
 
   const {
     beginSession: beginTracking,
@@ -351,11 +387,38 @@ export function Timer() {
     },
   })
 
+  const activeStatus =
+    mode === "pomodoro"
+      ? pomodoro.status
+      : mode === "countdown"
+        ? countdown.status
+        : stopwatch.status
+  const isMeterActive = activeStatus === "running" || activeStatus === "paused"
+  const isMeterRunning = activeStatus === "running"
+  const activeDisplayMs =
+    mode === "pomodoro"
+      ? pomodoro.displayMs
+      : mode === "countdown"
+        ? countdown.displayMs
+        : stopwatch.displayMs
+  const remainingProgress =
+    mode === "pomodoro"
+      ? Math.max(0, Math.min(1, 1 - pomodoro.progress))
+      : mode === "countdown"
+        ? countdownMs > 0
+          ? Math.max(0, Math.min(1, countdown.displayMs / countdownMs))
+          : 0
+        : (stopwatch.displayMs % 60_000) / 60_000
+  const formattedRemaining = isMeterActive
+    ? msToTimeParts(activeDisplayMs, mode).formatted
+    : undefined
+
   return (
     <ThemeProvider
       themeId={themeId}
       sceneId={sceneId}
       backgroundId={backgroundId}
+      backgroundFilter={backgroundFilter}
       fontId={fontId}
       fontScale={fontScale}
       fullscreenFontScale={fullscreenFontScale}
@@ -511,39 +574,16 @@ export function Timer() {
           </span>
         </div>
 
-        {/* Top-center Mode Switcher (desktop) */}
-        <div className="hidden md:block">
-          <Tabs
-            value={mode}
-            onValueChange={(value) => handleSelectMode(value as TimerMode)}
-          >
-            <TabsList
-              className="h-10 rounded-full border p-1 backdrop-blur-md"
-              style={{
-                backgroundColor: "var(--timer-pill-bg)",
-                borderColor: "var(--timer-border)",
-              }}
-            >
-              <TabsTrigger
-                value="pomodoro"
-                className="rounded-full px-4 text-sm text-inherit opacity-75 data-active:bg-white/15 data-active:text-inherit data-active:opacity-100"
-              >
-                Pomodoro
-              </TabsTrigger>
-              <TabsTrigger
-                value="countdown"
-                className="rounded-full px-4 text-sm text-inherit opacity-75 data-active:bg-white/15 data-active:text-inherit data-active:opacity-100"
-              >
-                Countdown
-              </TabsTrigger>
-              <TabsTrigger
-                value="stopwatch"
-                className="rounded-full px-4 text-sm text-inherit opacity-75 data-active:bg-white/15 data-active:text-inherit data-active:opacity-100"
-              >
-                Stopwatch
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+        {/* Top-center Dynamic Island Mode Switcher (desktop) */}
+        <div className="hidden md:flex md:justify-center">
+          <NotchModeNav
+            mode={mode}
+            isRunning={isMeterRunning}
+            isActive={isMeterActive}
+            remainingProgress={remainingProgress}
+            formattedRemaining={formattedRemaining}
+            onSelectMode={handleSelectMode}
+          />
         </div>
 
         {/* Top-right Actions */}
@@ -615,37 +655,15 @@ export function Timer() {
       {/* Mobile Mode Switcher (Normal Mode) */}
       {!isFullscreen && (
         <div className="flex justify-center px-4 pb-2 transition-opacity duration-500 motion-reduce:transition-none md:hidden">
-        <Tabs
-          value={mode}
-          onValueChange={(value) => handleSelectMode(value as TimerMode)}
-        >
-          <TabsList
-            className="h-9 rounded-full border p-1 backdrop-blur-md"
-            style={{
-              backgroundColor: "var(--timer-pill-bg)",
-              borderColor: "var(--timer-border)",
-            }}
-          >
-            <TabsTrigger
-              value="pomodoro"
-              className="rounded-full px-3 text-xs text-inherit opacity-75 data-active:bg-white/15 data-active:text-inherit data-active:opacity-100"
-            >
-              Pomodoro
-            </TabsTrigger>
-            <TabsTrigger
-              value="countdown"
-              className="rounded-full px-3 text-xs text-inherit opacity-75 data-active:bg-white/15 data-active:text-inherit data-active:opacity-100"
-            >
-              Countdown
-            </TabsTrigger>
-            <TabsTrigger
-              value="stopwatch"
-              className="rounded-full px-3 text-xs text-inherit opacity-75 data-active:bg-white/15 data-active:text-inherit data-active:opacity-100"
-            >
-              Stopwatch
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+          <NotchModeNav
+            mode={mode}
+            compact
+            isRunning={isMeterRunning}
+            isActive={isMeterActive}
+            remainingProgress={remainingProgress}
+            formattedRemaining={formattedRemaining}
+            onSelectMode={handleSelectMode}
+          />
         </div>
       )}
 
@@ -663,6 +681,7 @@ export function Timer() {
             progress={pomodoro.progress}
             isFullscreen={isFullscreen}
             controlsVisible={controlsVisible}
+            onUpdateSettings={(next) => updateSettings({ pomodoro: next })}
             onToggle={handleTogglePlayPause}
             onReset={handleReset}
             onSkip={() => {
@@ -720,8 +739,14 @@ export function Timer() {
             onOpenChange={setScenePopoverOpen}
             themeId={themeId}
             backgroundId={backgroundId}
+            backgroundRotation={backgroundRotation}
+            backgroundFilter={backgroundFilter}
             onSelectTheme={handleSelectTheme}
             onSelectBackground={(next) => updateSettings({ backgroundId: next })}
+            onChangeRotation={(next) =>
+              updateSettings({ backgroundRotation: next })
+            }
+            onChangeFilter={(next) => updateSettings({ backgroundFilter: next })}
           />
         </footer>
       )}

@@ -4,6 +4,10 @@ import * as React from "react"
 import { BackgroundLayer } from "@/components/background/BackgroundLayer"
 import type { BackgroundId } from "@/lib/backgrounds"
 import { TIMER_FONTS } from "@/lib/fonts"
+import {
+  DEFAULT_BACKGROUND_FILTER,
+  type BackgroundFilterSettings,
+} from "@/lib/settings-storage"
 import { THEMES } from "@/lib/themes"
 import type { SceneId, ThemeId } from "@/types/theme"
 import type { TimerFontId } from "@/types/timer"
@@ -12,6 +16,7 @@ interface ThemeProviderProps {
   themeId: ThemeId
   sceneId: SceneId
   backgroundId?: BackgroundId | null
+  backgroundFilter?: BackgroundFilterSettings
   fontId: TimerFontId
   fontScale: number
   fullscreenFontScale: number
@@ -123,6 +128,7 @@ export function ThemeProvider({
   themeId,
   sceneId,
   backgroundId = null,
+  backgroundFilter = DEFAULT_BACKGROUND_FILTER,
   fontId,
   fontScale,
   fullscreenFontScale,
@@ -173,13 +179,14 @@ export function ThemeProvider({
 
   return (
     <div
-      className="relative flex min-h-dvh w-full flex-col overflow-hidden transition-colors duration-500 motion-reduce:transition-none"
+      className="relative flex h-dvh w-full flex-col overflow-hidden transition-colors duration-500 motion-reduce:transition-none"
       style={{
         ...cssVars,
       }}
     >
       <BackgroundLayer
         backgroundId={backgroundId}
+        backgroundFilter={backgroundFilter}
         fallbackGradient={theme.gradient}
         fallbackColor={theme.tokens.background}
         isFullscreen={isFullscreen}
@@ -192,7 +199,7 @@ export function ThemeProvider({
           aria-hidden="true"
         />
       )}
-      <div className="relative z-10 flex min-h-dvh w-full flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
+      <div className="relative z-10 flex h-dvh w-full flex-col overflow-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
         {children}
       </div>
     </div>

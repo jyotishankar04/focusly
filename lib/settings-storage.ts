@@ -25,10 +25,36 @@ import type {
 export const SETTINGS_STORAGE_KEY = "focusly:settings"
 export const SETTINGS_EVENT = "focusly:settings-updated"
 
+export type BackgroundChangeMode = "normal" | "auto"
+export type BackgroundRotationOrder = "sequential" | "shuffle"
+
+export interface BackgroundRotationSettings {
+  mode: BackgroundChangeMode
+  intervalSeconds: number
+  order: BackgroundRotationOrder
+}
+
+export interface BackgroundFilterSettings {
+  blur: number
+  fog: number
+  dim: number
+  grayscale: number
+  brightness: number
+  contrast: number
+  saturation: number
+  sepia: number
+  hueRotate: number
+  vignette: number
+  grain: number
+  themeTint: number
+}
+
 export interface FocuslySettings {
   mode: TimerMode
   pattern: TimerPatternId
   backgroundId: BackgroundId | null
+  backgroundRotation: BackgroundRotationSettings
+  backgroundFilter: BackgroundFilterSettings
   sceneId: SceneId
   theme: ThemeId
   fontId: TimerFontId
@@ -47,10 +73,118 @@ export interface SettingsStorage {
   data: FocuslySettings
 }
 
+export const DEFAULT_BACKGROUND_ROTATION: BackgroundRotationSettings = {
+  mode: "normal",
+  intervalSeconds: 300,
+  order: "shuffle",
+}
+
+export const DEFAULT_BACKGROUND_FILTER: BackgroundFilterSettings = {
+  blur: 0,
+  fog: 0,
+  dim: 0,
+  grayscale: 0,
+  brightness: 100,
+  contrast: 100,
+  saturation: 100,
+  sepia: 0,
+  hueRotate: 0,
+  vignette: 0,
+  grain: 0,
+  themeTint: 0,
+}
+
+export interface BackgroundFilterPreset {
+  id: string
+  label: string
+  filter: BackgroundFilterSettings
+}
+
+export const BACKGROUND_FILTER_PRESETS: BackgroundFilterPreset[] = [
+  {
+    id: "crisp",
+    label: "Crisp",
+    filter: {
+      ...DEFAULT_BACKGROUND_FILTER,
+      contrast: 108,
+      saturation: 110,
+      vignette: 20,
+    },
+  },
+  {
+    id: "dreamy-fog",
+    label: "Dreamy Fog",
+    filter: {
+      ...DEFAULT_BACKGROUND_FILTER,
+      blur: 8,
+      fog: 55,
+      saturation: 85,
+      contrast: 92,
+    },
+  },
+  {
+    id: "warm-study",
+    label: "Warm Study",
+    filter: {
+      ...DEFAULT_BACKGROUND_FILTER,
+      dim: 15,
+      sepia: 35,
+      brightness: 95,
+      vignette: 35,
+      grain: 25,
+    },
+  },
+  {
+    id: "cinema",
+    label: "Cinema",
+    filter: {
+      ...DEFAULT_BACKGROUND_FILTER,
+      contrast: 112,
+      saturation: 90,
+      dim: 20,
+      vignette: 65,
+      grain: 20,
+    },
+  },
+  {
+    id: "lofi-mono",
+    label: "Lo-Fi Mono",
+    filter: {
+      ...DEFAULT_BACKGROUND_FILTER,
+      grayscale: 100,
+      contrast: 110,
+      grain: 45,
+      vignette: 45,
+      fog: 20,
+    },
+  },
+]
+
+export function hasActiveBackgroundFilter(
+  filter: BackgroundFilterSettings
+): boolean {
+  return (
+    filter.blur !== DEFAULT_BACKGROUND_FILTER.blur ||
+    filter.fog !== DEFAULT_BACKGROUND_FILTER.fog ||
+    filter.dim !== DEFAULT_BACKGROUND_FILTER.dim ||
+    filter.grayscale !== DEFAULT_BACKGROUND_FILTER.grayscale ||
+    filter.brightness !== DEFAULT_BACKGROUND_FILTER.brightness ||
+    filter.contrast !== DEFAULT_BACKGROUND_FILTER.contrast ||
+    filter.saturation !== DEFAULT_BACKGROUND_FILTER.saturation ||
+    filter.sepia !== DEFAULT_BACKGROUND_FILTER.sepia ||
+    filter.hueRotate !== DEFAULT_BACKGROUND_FILTER.hueRotate ||
+    filter.vignette !== DEFAULT_BACKGROUND_FILTER.vignette ||
+    filter.grain !== DEFAULT_BACKGROUND_FILTER.grain ||
+    filter.themeTint !== DEFAULT_BACKGROUND_FILTER.themeTint
+  )
+}
+
 export const DEFAULT_SETTINGS: FocuslySettings = {
   mode: "pomodoro",
   pattern: "ring",
   backgroundId: DEFAULT_BACKGROUND_ID,
+  backgroundRotation: DEFAULT_BACKGROUND_ROTATION,
+  backgroundFilter: DEFAULT_BACKGROUND_FILTER,
   sceneId: "sunset-mountain",
   theme: "sunset",
   fontId: "sans",
@@ -213,10 +347,88 @@ export function sanitizeSettings(
         }
       : DEFAULT_SETTINGS.countdownDuration
 
+  const rawFilter = raw.backgroundFilter
+  const clampNum = (v: unknown, min: number, max: number, fallback: number) =>
+    typeof v === "number" && Number.isFinite(v)
+      ? Math.min(max, Math.max(min, v))
+      : fallback
+
+  const backgroundFilter: BackgroundFilterSettings = {
+    blur: clampNum(rawFilter?.blur, 0, 24, DEFAULT_BACKGROUND_FILTER.blur),
+    fog: clampNum(rawFilter?.fog, 0, 100, DEFAULT_BACKGROUND_FILTER.fog),
+    dim: clampNum(rawFilter?.dim, 0, 80, DEFAULT_BACKGROUND_FILTER.dim),
+    grayscale: clampNum(
+      rawFilter?.grayscale,
+      0,
+      100,
+      DEFAULT_BACKGROUND_FILTER.grayscale
+    ),
+    brightness: clampNum(
+      rawFilter?.brightness,
+      50,
+      130,
+      DEFAULT_BACKGROUND_FILTER.brightness
+    ),
+    contrast: clampNum(
+      rawFilter?.contrast,
+      60,
+      140,
+      DEFAULT_BACKGROUND_FILTER.contrast
+    ),
+    saturation: clampNum(
+      rawFilter?.saturation,
+      0,
+      150,
+      DEFAULT_BACKGROUND_FILTER.saturation
+    ),
+    sepia: clampNum(rawFilter?.sepia, 0, 100, DEFAULT_BACKGROUND_FILTER.sepia),
+    hueRotate: clampNum(
+      rawFilter?.hueRotate,
+      -180,
+      180,
+      DEFAULT_BACKGROUND_FILTER.hueRotate
+    ),
+    vignette: clampNum(
+      rawFilter?.vignette,
+      0,
+      100,
+      DEFAULT_BACKGROUND_FILTER.vignette
+    ),
+    grain: clampNum(rawFilter?.grain, 0, 100, DEFAULT_BACKGROUND_FILTER.grain),
+    themeTint: clampNum(
+      rawFilter?.themeTint,
+      0,
+      60,
+      DEFAULT_BACKGROUND_FILTER.themeTint
+    ),
+  }
+
+  const rawRotation = raw.backgroundRotation as
+    | Partial<BackgroundRotationSettings>
+    | undefined
+  const backgroundRotation: BackgroundRotationSettings = {
+    mode:
+      rawRotation?.mode === "auto" || rawRotation?.mode === "normal"
+        ? rawRotation.mode
+        : DEFAULT_BACKGROUND_ROTATION.mode,
+    intervalSeconds: clampNum(
+      rawRotation?.intervalSeconds,
+      10,
+      3600,
+      DEFAULT_BACKGROUND_ROTATION.intervalSeconds
+    ),
+    order:
+      rawRotation?.order === "sequential" || rawRotation?.order === "shuffle"
+        ? rawRotation.order
+        : DEFAULT_BACKGROUND_ROTATION.order,
+  }
+
   return {
     mode,
     pattern,
     backgroundId,
+    backgroundRotation,
+    backgroundFilter,
     sceneId: raw.sceneId ?? DEFAULT_SETTINGS.sceneId,
     theme,
     fontId,

@@ -1,5 +1,6 @@
 "use client"
 
+import { AnimatedNumber } from "@/components/ui/animated-number"
 import { useViewportSize } from "@/hooks/useViewportSize"
 import type { TimerPatternProps } from "@/types/timer"
 
@@ -46,7 +47,7 @@ function FlipCard({
                 : "calc(clamp(2.75rem, 6vw, 3.75rem) * var(--timer-font-scale, 1))",
           }}
         >
-          {value}
+          <AnimatedNumber value={value} className="leading-none" />
         </span>
         {/* Split-flap center seam */}
         <div

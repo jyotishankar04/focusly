@@ -378,9 +378,17 @@ export function SettingsView() {
                     onOpenChange={setBgPopoverOpen}
                     themeId={settings.theme}
                     backgroundId={settings.backgroundId}
+                    backgroundRotation={settings.backgroundRotation}
+                    backgroundFilter={settings.backgroundFilter}
                     onSelectTheme={handleSelectTheme}
                     onSelectBackground={(next) =>
                       saveWithFeedback({ backgroundId: next })
+                    }
+                    onChangeRotation={(next) =>
+                      saveWithFeedback({ backgroundRotation: next })
+                    }
+                    onChangeFilter={(next) =>
+                      saveWithFeedback({ backgroundFilter: next })
                     }
                   />
                 </div>

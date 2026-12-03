@@ -139,7 +139,7 @@ export function CustomizationDrawer({
           </TabsContent>
         </Tabs>
 
-        <div className="mt-auto border-t border-border/60 pt-4">
+        <div className="mt-auto flex flex-col gap-2 border-t border-border/60 pt-4">
           <Button
             nativeButton={false}
             render={<Link href="/settings" />}
@@ -150,6 +150,19 @@ export function CustomizationDrawer({
             <span>All Settings</span>
             <ArrowRight data-icon="inline-end" />
           </Button>
+          <div className="flex items-center justify-between px-3 text-[11px] text-muted-foreground">
+            <Link href="/about" className="hover:text-foreground">
+              About Focusly
+            </Link>
+            <a
+              href="https://p99engineering.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-foreground"
+            >
+              by P99 Engineering
+            </a>
+          </div>
         </div>
       </SheetContent>
     </Sheet>
